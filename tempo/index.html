@@ -9,7 +9,7 @@ dialog{background:white;border:none;border-radius:20px;padding:0;color:var(--ink
 @media(max-width:900px){.wrap{padding:0 20px}.grid{grid-template-columns:1.4fr 1fr}.card{padding:19px}.top .pill{display:none}.item{grid-template-columns:minmax(0,2fr) repeat(3,1fr) 14px}.item>div:nth-child(5){display:none}.heroStats{gap:23px}.heroStats b{font-size:18px}}
 @media(max-width:700px){.wrap{padding:0 15px}.top .wrap{height:auto;flex-wrap:wrap;gap:0;padding-top:12px}nav{order:3;justify-content:space-around;width:100%;height:48px;gap:12px}.top .btn,.circle{padding:8px}.top .pill{display:flex;font-size:11px}.heading{margin:22px 0 15px}.seg button{padding:8px 10px}.eyebrow{font-size:10px;letter-spacing:1px}.hero{padding:21px 19px}.heroStats{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-top:24px}.heroStats>div{padding-left:9px}.heroStats b{font-size:18px}.heroStats small{font-size:11px}.grid,.recGrid{grid-template-columns:1fr;gap:12px;margin:12px 0}.item{grid-template-columns:minmax(0,1.8fr) 1fr 14px;gap:9px}.item>div:nth-child(3),.item>div:nth-child(4){display:none}.metric{padding:10px 0}.tick{font-size:9px}.chartHint{font-size:11px}.legend{gap:10px}.pad{padding:19px}.detail{grid-template-columns:1fr 1fr}.terrain{width:168%;left:-55%;opacity:.73}.top .row{gap:8px}.filters input{width:100%;flex-basis:100%}.heading h1{font-size:25px}.hero p{max-width:70%}.card{padding:16px}.stamp{font-size:11px}h2{font-size:19px}.footer{margin-bottom:24px}.detail b{font-size:17px}.top .logo{font-size:20px}.top .logo svg{width:30px}.bars{margin-right:8px}}
 @media(max-width:375px){.top .pill{display:none}.heading{align-items:flex-start;flex-direction:column}.seg{width:100%}.seg button{flex:1}}
-.signin{max-width:500px;background:white;margin:8vh auto;border-radius:20px;overflow:hidden;border:1px solid var(--line)}.signin .hero{border-radius:0;padding:40px 26px}.signin h1{text-shadow:0 2px 6px #0006;font-size:30px}.signin .terrain{width:125%;left:-17%}.signin input,.filters input,.filters select{font-size:16px}.signin .field{padding:14px}.signin .pad{padding-bottom:18px}.signin .subtle{text-align:center}.btn{text-decoration:none}.signin .check{line-height:1.35}@media(max-width:700px){.signin{margin-top:6vh}.top .wrap{padding-bottom:10px}.top .wrap:has(nav button){padding-bottom:0}nav:empty{display:none}.top .btn{font-size:12px}.demo .top .pill{display:none}.signin .hero{padding:30px 20px}.signin .pad{padding:22px}}@media(max-width:410px){.top .pill{display:none}} </style></head>
+.signin{max-width:500px;background:white;margin:8vh auto;border-radius:20px;overflow:hidden;border:1px solid var(--line)}.signin .hero{border-radius:0;padding:40px 26px}.signin h1{text-shadow:0 2px 6px #0006;font-size:30px}.signin .terrain{width:125%;left:-17%}.signin input,.filters input,.filters select{font-size:16px}.signin .field{padding:14px}.signin .pad{padding-bottom:18px}.signin .subtle{text-align:center}.btn{text-decoration:none}.signin .check{line-height:1.35}@media(max-width:700px){.signin{margin-top:6vh}.top .wrap{padding-bottom:10px}.top .wrap:has(nav button){padding-bottom:0}nav:empty{display:none}.top .btn{font-size:12px}.demo .top .pill{display:none}.signin .hero{padding:30px 20px}.signin .pad{padding:22px}}@media(max-width:410px){.top .pill{display:none}} </style><link rel="stylesheet" href="lab.css"></head>
 <body>
 <header class="top"><div class="wrap between"><div class="logo"><svg viewBox="0 0 44 31" fill="#ff6132"><path d="M0 26 14 3h7L7 26zm11 0L25 3h7L18 26zm11 0L36 3h7L29 26z"/></svg>TEMPO</div><nav id="nav"></nav><div class="row" id="actions"></div></div></header>
 <main class="wrap" id="main"></main>
@@ -20,13 +20,14 @@ const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal');
 const preview=location.hostname.endsWith('.github.io')||location.protocol==='file:';
 const icons={Run:'M14 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M5 11l2-4 5-1 4 5h4M12 7l-3 6 5 3 1 6M9 13l-2 5H2',Ride:'M5 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8M15 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M5 17l5-8 3-2 3 4h3m-9-2-2 3 4 2v4',Strength:'M6 6 3 9l-2-2 6-6 2 2-3 3 12 12 3-3 2 2-6 6-2-2 3-3M5 11l6-6m2 14 6-6',Other:'M2 12h5l3-8 5 16 3-8h4',sync:'M21 5v6h-6M3 19v-6h6M5 8a8 8 0 0 1 14-1l2 4M3 13l2 4a8 8 0 0 0 14-1',settings:'M4 7h8m4 0h4M4 17h4m4 0h8M16 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M12 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',right:'M9 6l6 6-6 6',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'};
 function icon(k,n=18,c=''){return '<svg class="'+c+'" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
-const colors={Run:'#ff6838',Ride:'#218e91',Strength:'#776ea9',Other:'#9daaad'},sports=Object.keys(colors);
+icons.Swim='M2 16q2 2 5 0t5 0 5 0 5 0M2 20q2 2 5 0t5 0 5 0 5 0M5 14l6-5-4-4H3m8 4 5 5m4-6a2 2 0 1 1-4 0 2 2 0 1 1 4 0';
+const colors={Run:'#ff6838',Ride:'#218e91',Swim:'#3874ce',Strength:'#776ea9',Other:'#9daaad'},sports=Object.keys(colors);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const at=d=>new Date(d+'T12:00:00Z'),iso=d=>d.toISOString().slice(0,10),add=(d,i)=>iso(new Date(+at(d)+i*86400000)),fmt=(d,opt={day:'numeric',month:'short'})=>at(d).toLocaleDateString('en-GB',{...opt,timeZone:'UTC'}),pad=x=>String(x).padStart(2,'0');
 function time(s,long=false){if(!Number.isFinite(s))return '—';let n=Math.round(s/60),h=Math.floor(n/60),m=n%60;return long?'<b class="huge">'+h+'<span>h</span> '+pad(m)+'<span>m</span></b>':h?h+'h '+pad(m)+'m':m+'m'}
 function clock(s){if(!(s>0))return '—';let n=Math.round(s);return (n>=3600?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60):Math.floor(n/60))+':'+pad(n%60)}
 const pace=(a,mile=false)=>a.distance>0?clock(a.duration*1000*(mile?1.609344:1)/a.distance):'—';
-function sport(a){let k=a.type||'';return /running|run$|jogg/.test(k)?'Run':/cycl|bik|virtual_ride|gravel_ride/.test(k)?'Ride':/strength|weight_lifting/.test(k)?'Strength':'Other'}
+function sport(a){let k=String(a.type||'').toLowerCase();return /swim|lap_pool|open_water/.test(k)?'Swim':/running|run$|jogg/.test(k)?'Run':/cycl|bik|virtual_ride|gravel_ride/.test(k)?'Ride':/strength|weight_lifting/.test(k)?'Strength':'Other'}
 const sum=(a,f)=>a.reduce((s,v)=>s+(+v[f]||0),0),avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
 function sample(){
  let today=iso(new Date(Date.now()-new Date().getTimezoneOffset()*60000)),days={},activities=[],seq=0;
@@ -42,10 +43,19 @@ function sample(){
  if([2,4,6].includes(m))push('indoor_cycling','Zwift · Endurance',Math.round(36*p+u*5),Math.round((4200+900*u)*p),128+5*v,Math.round(158+u*7));
  if([2,5,6].includes(m))push('strength_training',m===5?'Lower body':'Upper body',0,Math.round(3000+420*v),107+u*6,null)
  }
- return {today,days,activities,warnings:[]}
+ for(const a of activities.filter(a=>a.type==='running')){
+  const sec=a.duration/(a.distance/1000);
+  for(const dist of [400,1000,1500,5000,10000])if(a.distance>=dist)a['fastestSplit_'+dist]=Math.round(sec*dist/1000*(dist<2000?.94:1));
+ }
+ let latest=activities.at(-1);
+ Object.assign(latest,{fastestSplit_400:79,fastestSplit_1000:214,fastestSplit_1500:335,fastestSplit_5000:1140,elapsedDuration:latest.duration});
+ for(let i=4;i<84;i+=9){
+  let date=add(today,-i);activities.push({id:String(++seq),name:'Pool · Freestyle',type:'lap_swimming',date,time:date+' 12:00:00',distance:1500,duration:1900+i,movingDuration:1740+i,activeLengths:60,poolLength:2500,strokes:1050,averageSwolf:47,averageHR:133,maxHR:165})
+ }
+ return {today,days,activities,warnings:[],profiles:[{sport:'RUNNING',max:195,lt:171}]}
 }
 let db,acts,view=0,range=28,demo=true,connected=false,syncing=false,error='',synced='',filter='',query='',chosenDay='',lapCache={},lastSync=0;
-function use(data,isDemo){db=data;demo=isDemo;const ids=new Set(db.activities.map(a=>String(a.id)));acts=db.activities.filter(a=>!a.parent||!ids.has(String(a.parent))).sort((a,b)=>b.time.localeCompare(a.time));acts.forEach((a,i)=>{a.index=i;a.kind=sport(a)});lapCache={};draw()}
+function use(data,isDemo){db=data;demo=isDemo;const ids=new Set(db.activities.map(a=>String(a.id)));acts=db.activities.filter(a=>!a.parent||!ids.has(String(a.parent))).sort((a,b)=>b.time.localeCompare(a.time));acts.forEach((a,i)=>{a.index=i;a.kind=sport(a)});lapCache={};prepare();draw()}
 function days(n=range){return Array.from({length:n},(_,i)=>db.days[add(db.today,i-n+1)])}
 function inRange(){return acts.filter(a=>a.date>=add(db.today,1-range)&&a.date<=db.today)}
 function terrain(){
@@ -65,15 +75,15 @@ function spark(k,big=false){
  const lo=Math.min(...good),hi=Math.max(...good),w=big?510:150,h=big?110:36,c=meta[k][2];let d='',circles='',last=null;
  a.forEach((v,i)=>{if(v==null){last=null;return}const x=i*w/(a.length-1),y=hi===lo?h/2:5+(hi-v)/(hi-lo)*(h-10);
  d+=(last==null?'M':'L')+x+' '+y;last=v;
- if(big||i===a.length-1||good.length===1)circles+=`<circle cx="${x}" cy="${y}" r="${big?range===84?2.3:3.6:3}" fill="${c}"><meta name="theme-color" content="#14262b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tempo"><title>${fmt(add(db.today,i-a.length+1))} · ${val(k,v)}</title></circle>`});
+ if(big||i===a.length-1||good.length===1)circles+=`<circle cx="${x}" cy="${y}" r="${big?range===84?2.3:3.6:3}" fill="${c}"><title>${fmt(add(db.today,i-a.length+1))} · ${val(k,v)}</title></circle>`});
  return `<svg class="${big?'chartArea':'spark'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${meta[k][0]} trend">${big?[5,h/2,h-5].map(y=>`<path d="M0 ${y}H510" stroke="#e0e6e2" stroke-dasharray="4 4"/>`).join(''):''}<path d="${d}" stroke="${c}" stroke-width="2" fill="none" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${circles}</svg>`
 }
 function hero(list){
  const running=list.filter(a=>a.kind==='Run'),rides=list.filter(a=>a.kind==='Ride'),lifting=list.filter(a=>a.kind==='Strength'),other=list.filter(a=>a.kind==='Other');
  let prev=acts.filter(a=>a.date<add(db.today,1-range)&&a.date>=add(db.today,1-range*2)),hours=sum(list,'duration'),before=sum(prev,'duration'),delta=before?Math.round((hours/before-1)*100):0;
- let metrics=[[(sum(running,'distance')/1000).toFixed(1)+' km','Running'],[time(sum(rides,'duration')),'Cycling'],[time(sum(lifting,'duration')),'Strength'],[list.length,'Sessions']];
- if(other.length&&!lifting.length)metrics[2]=[time(sum(other,'duration')),'Other'];
- return `<section class="hero">${terrain()}<div class="eyebrow">Total training time</div>${time(hours,true)}<p>${range<84&&before?`<b>${delta>0?'+':''}${delta}%</b> vs previous ${range} days`:`${fmt(add(db.today,1-range))} – ${fmt(db.today)} · All sports`}</p><div class="heroStats">${metrics.map(([v,k],i)=>`<div style="border-color:${['#fd7242','#53c3bd','#b8a8ee','#c5d0d3'][i]}"><b>${v}</b><small>${k}</small></div>`).join('')}</div></section>`
+ let metrics=[[(sum(running,'distance')/1000).toFixed(1)+' km','Running'],[time(sum(rides,'duration')),'Cycling'],[(sum(list.filter(a=>a.kind==='Swim'),'distance')||0).toLocaleString('en-GB',{maximumFractionDigits:0})+' m','Swimming'],[time(sum(lifting,'duration')),'Strength'],[list.length,'Sessions']];
+ if(other.length&&!lifting.length)metrics[3]=[time(sum(other,'duration')),'Other'];
+ return `<section class="hero">${terrain()}<div class="eyebrow">Total training time</div>${time(hours,true)}<p>${range<84&&before?`<b>${delta>0?'+':''}${delta}%</b> vs previous ${range} days`:`${fmt(add(db.today,1-range))} – ${fmt(db.today)} · All sports`}</p><div class="heroStats">${metrics.map(([v,k],i)=>`<div style="border-color:${['#fd7242','#53c3bd','#82b9ff','#b8a8ee','#c5d0d3'][i]}"><b>${v}</b><small>${k}</small></div>`).join('')}</div></section>`
 }
 function bars(list){
  let bins=[],span=range===84?7:1;
@@ -89,42 +99,29 @@ function bars(list){
 }
 function recovery(){return `<section class="card"><div class="between"><h2>Recovery</h2><button class="link" data-view="2">Today →</button></div>${['hrv','rhr','sleep','battery'].map(k=>`<button class="metric" data-view="2"><div><small>${meta[k][0]}</small><b>${val(k,db.days[db.today][k],false)}</b> <span class="unit">${meta[k][1]}</span></div>${spark(k)}</button>`).join('')}</section>`}
 function rows(list){return list.map(a=>{
- let color=colors[a.kind],num=a.kind==='Run'?pace(a)+' /km':a.kind==='Ride'&&a.avgPower?Math.round(a.avgPower)+' W':a.calories?Math.round(a.calories)+' kcal':'—';
- return `<button class="item" data-act="${a.index}"><div class="row cut"><span class="sport" style="background:${color}16;color:${color}">${icon(a.kind,21)}</span><div class="cut"><b>${esc(a.name||a.kind)}</b><small>${fmt(a.date)} · ${a.kind}</small></div></div><div><b>${a.distance?(a.distance/1000).toFixed(2)+' km':clock(a.duration)}</b><small>${a.distance?clock(a.duration):'Duration'}</small></div><div><b>${num}</b><small>${a.kind==='Run'?'Avg pace':a.kind==='Ride'&&a.avgPower?'Avg power':'Energy'}</small></div><div><b>${a.averageHR?Math.round(a.averageHR)+' bpm':'—'}</b><small>Avg HR</small></div><div><b>${a.maxHR?Math.round(a.maxHR)+' bpm':'—'}</b><small>Peak HR</small></div>${icon('right',15)}</button>`
+ let color=colors[a.kind],num=a.kind==='Swim'?swimPace(a):a.kind==='Run'?pace(a)+' /km':a.kind==='Ride'&&a.avgPower?Math.round(a.avgPower)+' W':a.calories?Math.round(a.calories)+' kcal':'—';
+ return `<button class="item" data-act="${a.index}"><div class="row cut"><span class="sport" style="background:${color}16;color:${color}">${icon(a.kind,21)}</span><div class="cut"><b>${esc(a.name||a.kind)}</b><small>${fmt(a.date)} · ${a.kind}</small></div></div><div><b>${a.kind==='Swim'&&a.distance?Math.round(a.distance)+' m':a.distance?(a.distance/1000).toFixed(2)+' km':clock(a.duration)}</b><small>${a.distance?clock(a.duration):'Duration'}</small></div><div><b>${num}</b><small>${a.kind==='Swim'?'Swim pace':a.kind==='Run'?'Avg pace':a.kind==='Ride'&&a.avgPower?'Avg power':'Energy'}</small></div><div><b>${a.averageHR?Math.round(a.averageHR)+' bpm':'—'}</b><small>Avg HR</small></div><div><b>${a.maxHR?Math.round(a.maxHR)+' bpm':'—'}</b><small>Peak HR</small></div>${icon('right',15)}</button>`
  }).join('')||'<p class="empty">No sessions in this selection.</p>'}
 function log(list){return `<section class="card"><div class="filters"><input type="search" placeholder="Find a session…" aria-label="Find a session" id="search" value="${esc(query)}"><select id="sport" aria-label="Sport"><option value="">All sports</option>${sports.map(s=>`<option ${s===filter?'selected':''}>${s}</option>`).join('')}</select><button class="btn" data-csv="sessions">${icon('download',16)} CSV</button></div>${chosenDay?`<button class="btn sectionHead" id="clearDay">${chosenDay.map(d=>fmt(d)).join(' – ')} &nbsp; ×</button>`:''}<div id="rows">${rows(select(list))}</div></section>`}
 function select(list){return list.filter(a=>(!filter||a.kind===filter)&&(!chosenDay||a.date>=chosenDay[0]&&a.date<=chosenDay.at(-1))&&String(a.name||a.kind).toLowerCase().includes(query.toLowerCase()))}
-function health(){
- const ks=Object.keys(meta);return `<div class="recGrid">${ks.slice(0,6).map(k=>{
- const a=stats(k).filter(v=>v!=null);
- return `<section class="card"><div class="between"><h3>${meta[k][0]}</h3><small>${a.length} / ${range} days</small></div><b class="bigMetric">${val(k,avg(a))}</b><small>Period average</small><div>${spark(k,true)}</div><div class="between"><small>${fmt(add(db.today,1-range))}</small><small>Today &nbsp; ${val(k,db.days[db.today][k])}</small></div></section>`}).join('')}</div><section class="card"><div class="between sectionHead"><h2>Daily readings</h2><button class="btn" data-csv="health">${icon('download',16)} CSV</button></div><div class="scroll"><table><thead><tr><th>Date</th>${ks.map(k=>'<th>'+meta[k][0]+'</th>').join('')}</tr></thead><tbody>${days().reverse().map(d=>`<tr><td>${fmt(d.date)}</td>${ks.map(k=>'<td>'+val(k,d[k])+'</td>').join('')}</tr>`).join('')}</tbody></table></div></section>`
-}
 function actions(){
  document.body.classList.toggle('demo',demo);
  $('#actions').innerHTML=`<span class="pill"><i class="signal"></i>${preview?'Demo data':synced?'Synced '+synced:'Garmin'}</span>${preview?'<button class="btn primary" id="deploySetup">Set up Tempo</button>':`<button class="btn" id="sync" ${syncing?'disabled':''}>${syncing?icon('sync',16,'busy')+' Syncing':icon('sync',15)+' Sync'}</button>`}<button aria-label="Settings" id="settings" class="circle">${icon('settings',18)}</button>`
 }
 function draw(){
- const list=inRange(),titles=['Overview','Sessions','Recovery'];actions();
+ const list=inRange(),titles=['Overview','Sessions','Recovery','Metrics','Swim'];actions();
  $('#nav').innerHTML=titles.map((v,i)=>`<button data-view="${i}" class="${i===view?'on':''}">${v}</button>`).join('');
- main.innerHTML=`<div class="heading between"><div><div class="eyebrow">${demo?'Sample · ':''}${fmt(add(db.today,1-range))} — ${fmt(db.today,{day:'numeric',month:'short',year:'numeric'})}</div><h1>${['Training overview','Session log','Recovery trends'][view]}</h1></div><div class="seg">${[7,28,84].map(n=>`<button class="${range===n?'on':''}" data-range="${n}">${n}D</button>`).join('')}</div></div>
+ main.innerHTML=`<div class="heading between"><div><div class="eyebrow">${demo?'Sample · ':''}${fmt(add(db.today,1-range))} — ${fmt(db.today,{day:'numeric',month:'short',year:'numeric'})}</div><h1>${['Training overview','Session log','Recovery trends','Performance metrics','Swimming'][view]}</h1></div><div class="row headingTools"><button class="btn" id="export" title="Export CSV" aria-label="Export CSV">${icon("download",16)} CSV</button><div class="seg">${[7,28,84].map(n=>`<button class="${range===n?'on':''}" data-range="${n}">${n}D</button>`).join('')}</div></div></div>
  ${[error,...db.warnings].filter(Boolean).map(e=>'<div class="warn">'+esc(e)+'</div>').join('')}
- ${view===0?hero(list)+'<div class="grid">'+bars(list)+recovery()+'</div><section class="card"><div class="between sectionHead"><h2>Recent sessions</h2><button class="link" data-view="1">View all →</button></div>'+rows(list.slice(0,5))+'</section>':view===1?log(list):health()}
+ ${view===0?hero(list)+'<div class="grid">'+bars(list)+recovery()+'</div><section class="card"><div class="between sectionHead"><h2>Recent sessions</h2><button class="link" data-view="1">View all →</button></div>'+rows(list.slice(0,5))+'</section>':view===1?log(list):view===2?health():view===3?metricsPage():swimPage(list)}
  <footer class="between footer"><span>${demo?'Illustrative data only · No Garmin readings shown':'Garmin Connect · Auto-sync every 30 min while open'}</span><button class="link" id="about">About the numbers</button></footer>`;
- document.querySelectorAll('.col').forEach(b=>b.onfocus=b.onmouseenter=()=>$('#hint').textContent=b.title);
+ wire();document.querySelectorAll('.col').forEach(b=>b.onfocus=b.onmouseenter=()=>$('#hint').textContent=b.title);
  if($('#search')){$('#search').oninput=e=>{query=e.target.value;$('#rows').innerHTML=rows(select(list))};$('#sport').onchange=e=>{filter=e.target.value;$('#rows').innerHTML=rows(select(list))}}
 }
 function dialog(content,wide=false){
  modal.className=wide?'wide':'';modal.innerHTML='<div class="pad">'+content+'</div>';if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 const closeBtn='<button class="close" id="close" aria-label="Close">×</button>';
-function download(type){
- let keys,values;
- if(type==='health'){keys=['date','hrv_ms','rhr_bpm','sleep_s','score','stress','battery','steps'];values=days().map(d=>[d.date,...Object.keys(meta).map(k=>d[k])])}
- else{keys=['date','sport','distance_m','duration_s','averageHR_bpm','maxHR_bpm','avgPower_w','elevationGain_m','calories'];values=select(inRange()).map(a=>[a.date,a.kind,a.distance,a.duration,a.averageHR,a.maxHR,a.avgPower,a.elevationGain,a.calories])}
- const url=URL.createObjectURL(new Blob([[keys,...values].map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='Tempo-'+(demo?'sample-':'')+type+'-'+db.today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
-}
-
-
 let active,lapData=[],selected=new Set();
 function details(a){
  active=a;lapData=[];selected.clear();
@@ -134,12 +131,12 @@ function details(a){
  dialog(`<div class="between"><div class="eyebrow">${demo?'Demo · ':''}${fmt(a.date)} · ${a.kind}</div>${closeBtn}</div><h2>${esc(a.name||a.kind)}</h2><div class="detail">${metrics.filter(v=>v[1]).map(([label,v])=>`<div><small>${label}</small><b>${v}</b></div>`).join('')}</div>
  ${odd?'<div class="warn">Garmin reported '+Math.round(a.elevationGain).toLocaleString('en-GB')+' m of climbing. This looks unusually high for the distance. Pace uses actual time and distance.</div>':''}
  ${total?`<h3>Heart rate zones</h3><div class="zone">${zones.map((v,i)=>`<span style="width:${100*v/total}%;background:${['#b6c4ca','#4aa8b2','#57a979','#fda340','#f15b38'][i]}"></span>`).join('')}</div><div class="between">${zones.map((v,i)=>`<small>Z${i+1} · ${time(v)}</small>`).join('')}</div>`:''}
- ${run||ride?'<h3>Recorded laps</h3><div id="lapArea"><button class="btn" id="laps">Load laps</button></div>':''}
+ ${detailExtras(a)}${run||ride||a.kind==="Swim"?'<h3>Recorded laps</h3><div id="lapArea"><button class="btn" id="laps">Load laps</button></div>':''}
  <button class="btn primary fill" id="copy">Copy for coach</button><div id="copied"></div>`,true);
- if(lapCache[a.id]&&$('#lapArea'))showLaps(lapCache[a.id])
+ wireTrace(a);if(lapCache[a.id]&&$('#lapArea'))showLaps(lapCache[a.id])
 }
 function sampleLaps(a){
- let n=a.kind==='Run'?Math.round(a.distance/1000):4;
+ let n=a.kind==='Swim'?6:a.kind==='Run'?Math.max(1,Math.round(a.distance/1000)):4;
  return Array.from({length:n},(_,i)=>({distance:a.distance/n,duration:a.duration/n+(n-1-2*i)*.6,averageHR:Math.round(a.averageHR+i-(n-1)/2),maxHR:Math.round(a.maxHR+i-n+1),avgPower:a.avgPower}))
 }
 async function laps(){
@@ -150,7 +147,7 @@ async function laps(){
 }
 function showLaps(l){
  lapData=l;selected=new Set(l.map((_,i)=>i));
- $('#lapArea').innerHTML=`<p class="subtle">Select the laps to include in your coach summary.</p><div class="scroll"><table><thead><tr><th><label><input id="all" type="checkbox" checked> All</label></th><th>km</th><th>Time</th>${active.kind==='Run'?'<th>/km</th><th>/mi</th>':'<th>Watts</th>'}<th>Avg HR</th><th>Max HR</th></tr></thead><tbody>${l.map((r,i)=>`<tr><td><label><input type="checkbox" class="lap" data-i="${i}" checked> ${i+1}</label></td><td>${(r.distance/1000).toFixed(2)}</td><td>${clock(r.duration)}</td>${active.kind==='Run'?'<td>'+pace(r)+'</td><td>'+pace(r,true)+'</td>':'<td>'+(r.avgPower||'—')+'</td>'}<td>${r.averageHR||'—'}</td><td>${r.maxHR||'—'}</td></tr>`).join('')}</tbody></table></div><p id="subset"></p>`;
+ $('#lapArea').innerHTML=`<p class="subtle">Select the laps to include in your coach summary.</p><div class="scroll"><table><thead><tr><th><label><input id="all" type="checkbox" checked> All</label></th><th>km</th><th>Time</th>${active.kind==='Swim'?'<th>/100 m</th>':active.kind==='Run'?'<th>/km</th><th>/mi</th>':'<th>Watts</th>'}<th>Avg HR</th><th>Max HR</th></tr></thead><tbody>${l.map((r,i)=>`<tr><td><label><input type="checkbox" class="lap" data-i="${i}" checked> ${i+1}</label></td><td>${(r.distance/1000).toFixed(2)}</td><td>${clock(r.duration)}</td>${active.kind==='Swim'?'<td>'+swimPace(r)+'</td>':active.kind==='Run'?'<td>'+pace(r)+'</td><td>'+pace(r,true)+'</td>':'<td>'+(r.avgPower||'—')+'</td>'}<td>${r.averageHR||'—'}</td><td>${r.maxHR||'—'}</td></tr>`).join('')}</tbody></table></div><p id="subset"></p><button class="btn" id="exportLaps">Export selected laps · CSV</button>`;
  $('#all').onchange=e=>{document.querySelectorAll('.lap').forEach(x=>x.checked=e.target.checked);updateLaps()};
  document.querySelectorAll('.lap').forEach(x=>x.onchange=updateLaps);updateLaps()
 }
@@ -158,8 +155,8 @@ function combined(){
  let a=lapData.filter((_,i)=>selected.has(i)),distance=sum(a,'distance'),duration=sum(a,'duration'),h=a.filter(x=>x.averageHR);
  return {distance,duration,averageHR:h.length?Math.round(h.reduce((s,x)=>s+x.averageHR*x.duration,0)/sum(h,'duration')):null,maxHR:Math.max(0,...a.map(x=>x.maxHR||0))}
 }
-function summary(a){return [(a.distance||0)>0?(a.distance/1000).toFixed(2)+' km':'',clock(a.duration),active.kind==='Run'?pace(a)+' /km · '+pace(a,true)+' /mi':'',a.avgPower?Math.round(a.avgPower)+' W':'',a.averageHR?'Avg '+Math.round(a.averageHR)+' bpm':'',a.maxHR?'Max '+Math.round(a.maxHR)+' bpm':''].filter(Boolean).join(' · ')}
-function updateLaps(){selected=new Set([...document.querySelectorAll('.lap:checked')].map(e=>Number(e.dataset.i)));$('#all').checked=selected.size===lapData.length;$('#all').indeterminate=selected.size>0&&!$('#all').checked;$('#copy').disabled=!selected.size;$('#subset').textContent=selected.size?'Selected · '+summary(combined()):'Choose at least one lap.';$('#copied').textContent=''}
+function summary(a){return [(a.distance||0)>0?(a.distance/1000).toFixed(2)+' km':'',clock(a.duration),active.kind==='Swim'?swimPace(a):active.kind==='Run'?pace(a)+' /km · '+pace(a,true)+' /mi':'',a.avgPower?Math.round(a.avgPower)+' W':'',a.averageHR?'Avg '+Math.round(a.averageHR)+' bpm':'',a.maxHR?'Max '+Math.round(a.maxHR)+' bpm':''].filter(Boolean).join(' · ')}
+function updateLaps(){selected=new Set([...document.querySelectorAll('.lap:checked')].map(e=>Number(e.dataset.i)));$('#all').checked=selected.size===lapData.length;$('#all').indeterminate=selected.size>0&&!$('#all').checked;$('#exportLaps').disabled=$('#copy').disabled=!selected.size;$('#subset').textContent=selected.size?'Selected · '+summary(combined()):'Choose at least one lap.';$('#copied').textContent=''}
 async function copy(){
  let text=(demo?'DEMO DATA · ':'')+active.date+' · '+active.kind+'\n'+(lapData.length?'Selected laps · '+summary(combined())+'\n'+lapData.map((a,i)=>selected.has(i)?'Lap '+(i+1)+' · '+summary(a):'').filter(Boolean).join('\n'):summary(active));
  try{await navigator.clipboard.writeText(text);$('#copied').innerHTML='<p>Copied. Ready to paste.</p>'}catch{$('#copied').innerHTML='<textarea class="field" rows="6" readonly></textarea>';$('#copied textarea').value=text;$('#copied textarea').select()}
@@ -177,7 +174,7 @@ function welcome(){
  dialog(`<div class="between"><div class="eyebrow">Tempo &nbsp; / &nbsp; Get started</div>${closeBtn}</div><h2>Make it yours</h2><p>This public preview uses sample data. To load your own training history, deploy a personal copy with Vercel. Your Mac can stay switched off.</p><h3>One-time setup</h3><p>Sign in with GitHub and keep the new repository private. Set these two values only in Vercel.</p><p><strong>GARMIN_API_KEY</strong><br>Paste your Garmin Connect Personal API key.</p><p><strong>TEMPO_PASSWORD</strong><br>Choose a separate random password of at least 16 characters for your dashboard.</p><p>Open the deployed site on your phone and sign in with your dashboard password. Bookmark that address.</p><a id="deploy" class="btn hot fill" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMagnusSkotteQuant%2Fmagnus-training-planner%2Ftree%2Fmain%2Ftempo&env=GARMIN_API_KEY,TEMPO_PASSWORD&envDescription=Paste%20your%20Garmin%20Personal%20API%20key%20and%20choose%20a%20separate%20random%20dashboard%20password%20of%20at%20least%2016%20characters.&project-name=tempo-endurance&repository-name=tempo-endurance" rel="noreferrer noopener" target="_blank">Deploy with Vercel →</a><button class="btn fill" id="demo">Explore sample data</button>`)
 }
 function login(message=''){
- connected=false;db=null;acts=[];lapCache={};active=null;lapData=[];selected.clear();query=filter=chosenDay=synced=error='';view=0;demo=false;
+ resetLab();connected=false;db=null;acts=[];lapCache={};active=null;lapData=[];selected.clear();query=filter=chosenDay=synced=error='';view=0;demo=false;
  if(modal.open)modal.close();modal.innerHTML='';
  $('#actions').innerHTML='';$('#nav').innerHTML='';document.body.classList.remove('demo');
  main.innerHTML=`<section class="signin"><div class="hero">${terrain()}<div class="eyebrow">Training & recovery</div><h1>Your training log</h1></div><div class="pad"><h2>Welcome back</h2><p>Sign in with your Tempo password.</p><label for="key">Dashboard password</label><input id="key" class="field" type="password" maxlength="512" placeholder="Enter your password" autocomplete="current-password"><label class="check"><input type="checkbox" id="save"> Stay signed in for 30 days on this device</label><div class="err" role="alert" id="err">${esc(message)}</div><button id="submit" class="btn hot fill">Sign in</button><p class="subtle">Your Garmin key stays on the server.</p></div></section>`;
@@ -209,14 +206,15 @@ async function logout(){
  catch(e){$('#err').textContent=e.message}
 }
 
-function about(){dialog(`<div class="between"><h2>About the numbers</h2>${closeBtn}</div><p>All windows include today. The 84-day chart groups each seven days together. Time is summed from Garmin activity durations. Multisport children are skipped when the parent is present. Separately recorded duplicates still count.</p><p>Recovery shows today’s values with up to 28 days of history. Period averages use available readings only. Body Battery is the latest value available each day.</p><p>Lap pace uses recorded timer time and distance. Selected heart rate is a time-weighted average of laps that recorded heart rate. The ascent flag appears on runs above both 800 m of climbing and 30% of total distance. It never rewrites the original values.</p><p>CSV files contain the displayed date range. Session exports respect filters and omit activity names and location coordinates.</p>`)}
+function about(){dialog(`<div class="between"><h2>About the numbers</h2>${closeBtn}</div><p>All windows include today. The 84-day chart groups each seven days together. Time is summed from Garmin activity durations. Multisport children are skipped when the parent is present. Separately recorded duplicates still count.</p><p>Recovery shows today’s values with up to 28 days of history. Period averages use available readings only. Body Battery is the latest value available each day.</p><p>Lap pace uses recorded timer time and distance. Selected heart rate is a time-weighted average of laps that recorded heart rate. The ascent flag appears on runs above both 800 m of climbing and 30% of total distance. It never rewrites the original values.</p><p>CSV files contain the displayed date range. Choose columns in the CSV exporter. Session names may identify places. Route coordinates and access credentials are excluded.</p>`)}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.view!=null){view=+d.view;filter=query=chosenDay='';draw();window.scrollTo(0,0)}
  if(d.range){range=+d.range;chosenDay='';draw()}
  if(d.start){chosenDay=d.start===d.end?[d.start]:[d.start,d.end];query=filter='';view=1;draw();window.scrollTo(0,0)}
- if(d.act!=null)details(acts[+d.act]);if(d.csv)download(d.csv);
+ if(d.act!=null)details(acts[+d.act]);if(d.csv)openExport(d.csv);
  switch(b.id){
+ case 'export':openExport();break;
  case 'clearDay':chosenDay='';draw();break;
  case 'deploySetup':welcome();break;case 'retry':case 'sync':if(modal.open)modal.close();sync();break;
  case 'settings':if(!syncing)settings();break;
@@ -243,5 +241,6 @@ async function start(){
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 }
-start();
-</script></body></html>
+</script>
+<script src="lab.js"></script><script src="explore.js"></script><script src="exports.js"></script>
+<script>start();</script></body></html>

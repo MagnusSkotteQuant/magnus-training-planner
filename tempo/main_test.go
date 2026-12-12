@@ -33,9 +33,11 @@ func TestSync(t *testing.T) {
 			}
 			counts["auth"]++
 			body = "mock.access.token"
+		case strings.HasPrefix(path, "/biometric-"):
+			body = `[{"sport":"RUNNING","maxHeartRateUsed":190,"lactateThresholdHeartRateUsed":173}]`
 		case strings.HasPrefix(path, "/activitylist-"):
 			counts["activities"]++
-			body = `[{"activityId":12987654321,"startTimeLocal":"2026-12-11 12:00:00","activityName":"Test run","distance":10000,"duration":2320,"activityType":{"typeKey":"running"},"startLatitude":55.0}]`
+			body = `[{"activityId":12987654321,"startTimeLocal":"2026-12-11 12:00:00","activityName":"Test run","distance":10000,"duration":2320,"fastestSplit_1000":220,"activeLengths":15,"activityType":{"typeKey":"running"},"startLatitude":55.0}]`
 			if r.URL.Query().Get("start") != "0" {
 				body = "[]"
 			}
@@ -59,6 +61,9 @@ func TestSync(t *testing.T) {
 	}
 	if !s.ids["12987654321"] || counts["activities"] != 2 || counts["auth"] != 1 || counts["hrv"] != 3 || counts["sleep"] != 3 || counts["daily"] != 3 {
 		t.Fatal(counts)
+	}
+	if data["profiles"].([]M)[0]["max"] != 190.0 || data["activities"].([]M)[0]["fastestSplit_1000"] != 220.0 || data["activities"].([]M)[0]["activeLengths"] != 15.0 {
+		t.Fatal("missing extended data")
 	}
 	days := data["days"].(map[string]M)
 	d := days["2026-12-11"]
@@ -100,9 +105,26 @@ func TestExternalSample(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	l := readLaps(b)
+	var samples []point
+	l := decodeFile(b, &samples)
+	if len(samples) == 0 {
+		t.Fatal("no samples")
+	}
+	t.Log("samples", len(samples), samples[0], samples[len(samples)-1])
 	if len(l) == 0 {
 		t.Fatal("no laps")
 	}
 	t.Log(len(l), l[0])
+}
+
+func TestRecordSamples(t *testing.T) {
+	b := []byte{12, 16, 0, 0, 0, 0, 0, 0, '.', 'F', 'I', 'T', 64, 0, 0, 20, 0, 5, 253, 4, 134, 3, 1, 2, 5, 4, 134, 7, 2, 132, 0, 4, 133}
+	b = append(b, 0, 100, 1, 1, 1, 166, 160, 134, 1, 0, 184, 0, 1, 2, 3, 4)
+	b = append(b, 0, 102, 1, 1, 1, 255, 36, 138, 1, 0, 255, 255, 1, 2, 3, 4)
+	b[4] = byte(len(b) - 12)
+	var p []point
+	decodeFile(b, &p)
+	if len(p) != 2 || p[0] != (point{0, 1000, 166, 184, -1, -1}) || p[1] != (point{2, 1009, -1, -1, -1, -1}) {
+		t.Fatal(p)
+	}
 }

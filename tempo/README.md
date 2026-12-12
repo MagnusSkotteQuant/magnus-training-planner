@@ -19,14 +19,29 @@ If the deployment link cannot import the subfolder, import the original reposito
 
 ## Data and access
 
-Your browser connects to your deployment using HTTPS. The server reads Garmin through its Personal API, processes the last 84 days in memory, and sends selected fields to your authenticated browser. The service has no database and makes no writes to Garmin. Vercel processes your requests and data as the host. Limit project access to yourself. Raw FIT files are processed on demand for laps, and route coordinates are omitted from responses. Workout names may still identify places. Treat exports and copied summaries as private.
+Your browser connects to your deployment using HTTPS. The server reads Garmin through its Personal API, processes the last 84 days in memory, and sends selected fields to your authenticated browser. The service has no database and makes no writes to Garmin. Vercel processes your requests and data as the host. Limit project access to yourself. FIT files are processed on demand for laps, optional relative-time sensor samples and performance calculations. The server omits route coordinates. Samples stay in the current tab. Only manual HR preferences persist in browser storage on the live site. Workout names may still identify places. Treat exports and copied summaries as private.
 
 Each browser uses a signed, Secure, HttpOnly cookie. Access lasts 12 hours or 30 days if selected. Sign out in Settings to clear that device’s cookie. To replace a key or rotate a password, update Vercel's project environment variables, redeploy and retire any old deployments that still have valid credentials. Revoke a compromised Garmin key in Garmin Connect. Login throttling is per running instance. Use a high-entropy password.
 
 ## Using Tempo
 
-Sync the watch to Garmin Connect first. The dashboard fetches on sign-in or reload and checks every 30 minutes while open and visible. Use Sync to refresh immediately. Dates follow Europe/Copenhagen. Training time uses Garmin activity durations. Daily averages omit missing readings. Runs and rides can load recorded laps when available in FIT format. Select laps and choose Copy for coach to get a shareable text summary. Nothing is sent automatically.
+Sync the watch to Garmin Connect first. The dashboard fetches on sign-in or reload and checks every 30 minutes while open and visible. Use Sync to refresh immediately. Dates follow Europe/Copenhagen. Training time uses Garmin activity durations. Daily averages omit missing readings. Runs, swims and rides can load recorded laps when available in FIT format. Select laps and choose Copy for coach to get a shareable text summary. Nothing is sent automatically.
+
+## Explore your data
+
+- **Recovery** lets you hover, tap or use arrow keys to compare the same day across charts. Press Enter or click a point for the day’s readings and workouts. Missing readings leave gaps.
+- **Metrics** uses the current 7, 28 or 84 days. Select a reference split or enter a finish time. Select a predicted race for a pacing sheet. Choose a hard run and Analyse to review its fastest uninterrupted 30 minutes. Move the start slider for a known test. Only confirm a genuine maximal, evenly paced time trial.
+- **Training load** uses exponential heart-rate reserve weighting. Check HR settings against your measured maximum. The default uses a running or general Garmin zone maximum when available, otherwise the highest observed endurance HR. Rest defaults to the median of recent readings. Scan faster runs or load samples to refine session-mean scores. File refinements last for this visit. The cardiovascular score does not capture strength or sprint fatigue fully.
+- **Swim** shows pool and open-water activities. Pace uses moving time when available, then timer time. SWOLF comparisons require a comparable stroke and pool length.
+- **CSV** selects columns and date windows for daily summaries, sessions, loaded laps and recovery. Model exports reflect the selected model window. Open a session for sensor data, missing samples are blank. Raw cadence follows the FIT field, which may represent cycles rather than steps.
+- **Session detail** includes lap selection, sensor time series, and export. The chart uses separate scales for HR and speed or power. Move the pointer or use the arrow keys to read original samples.
+
+## Research and assumptions
+
+[Race projections](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509/) use the Riegel power law with an adjustable exponent. The sensitivity range is not a prediction interval. Training efforts may be submaximal and marathon endurance varies. [Critical speed](https://pubmed.ncbi.nlm.nih.gov/32472926/) uses a linear distance-time fit on best available splits. The implementation uses unadjusted recorded distance, with no elevation correction. [Threshold field testing](https://pubmed.ncbi.nlm.nih.gov/16095403/) uses a 30-minute benchmark with final 20-minute HR. A benchmark in an ordinary workout is descriptive only. No laboratory or personal head-to-head accuracy claim is made.
+
+[Banister TRIMP](https://journals.physiology.org/doi/full/10.1152/japplphysiol.00482.2003) uses heart-rate reserve and duration. The sample-based variant adapts the [cumulative approach](https://pubmed.ncbi.nlm.nih.gov/24942164/) across short recorded intervals. Both versions use arbitrary units and cannot be substituted point for point for cycling TSS. Full model choices and data checks are listed under Methods on the Metrics page.
 
 ## Development
 
-The app uses the Go standard library with an embedded frontend. Run `go test ./...` from this folder. Tests use synthetic responses and a small generated FIT sample. No credentials are required. The executable listens on the port in `PORT` or 3000 by default. Serve the live version over HTTPS.
+The app uses the Go standard library with an embedded frontend. Run `go test ./...` and `node --test models.test.cjs` from this folder. Tests use synthetic responses and a small generated FIT sample. No credentials are required. The executable listens on the port in `PORT` or 3000 by default. Serve the live version over HTTPS.

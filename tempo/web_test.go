@@ -47,6 +47,7 @@ func TestDashboardAccess(t *testing.T) {
 	}
 	request(`{"op":"sync"}`, nil, "same-origin", 401)
 	request(`{"op":"laps"}`, nil, "same-origin", 401)
+	request(`{"op":"stream"}`, nil, "same-origin", 401)
 	request(`{"op":"login","password":"incorrect"}`, nil, "same-origin", 401)
 	login := request(`{"op":"login","password":"test-only-credential","remember":true}`, nil, "same-origin", 200)
 	cookie := login.Result().Cookies()[0]
@@ -55,6 +56,7 @@ func TestDashboardAccess(t *testing.T) {
 	}
 	request(`{"op":"sync"}`, cookie, "cross-site", 403)
 	request(`{"op":"laps","id":"12987654321","proof":"invalid"}`, cookie, "same-origin", 403)
+	request(`{"op":"stream","id":"12987654321","proof":"invalid"}`, cookie, "same-origin", 403)
 	data := request(`{"op":"sync"}`, cookie, "same-origin", 200)
 	var v struct{ Activities []struct{ ID, Proof string } }
 	if json.Unmarshal(data.Body.Bytes(), &v) != nil || len(v.Activities) != 1 || v.Activities[0].Proof != a.sign("lap", "12987654321") {

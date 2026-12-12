@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -25,6 +25,9 @@ import (
 
 //go:embed index.html
 var page []byte
+
+//go:embed lab.js explore.js exports.js lab.css
+var assets embed.FS
 
 const api = "https://personal.connectapi.garmin.com"
 const tokenPath = "/personalapitoken-service/personal-api/personal-api-key/token"
@@ -181,8 +184,8 @@ func (s *service) load(today time.Time) (M, error) {
 				continue
 			}
 			ids[id] = true
-			a := M{"id": id, "date": when[:10], "time": when, "name": r["activityName"], "type": pick(r, "activityType.typeKey", "activityTypeDTO.typeKey"), "parent": activityID(r["parentId"])}
-			for _, f := range strings.Fields("distance duration elevationGain averageHR maxHR avgPower normPower calories averageRunningCadenceInStepsPerMinute averageBikingCadenceInRevPerMinute activityTrainingLoad aerobicTrainingEffect anaerobicTrainingEffect hrTimeInZone_1 hrTimeInZone_2 hrTimeInZone_3 hrTimeInZone_4 hrTimeInZone_5") {
+			a := M{"id": id, "date": when[:10], "time": when, "name": r["activityName"], "type": pick(r, "activityType.typeKey", "activityTypeDTO.typeKey"), "parent": activityID(r["parentId"]), "event": get(r, "eventType.typeKey")}
+			for _, f := range strings.Fields("distance duration elapsedDuration movingDuration fastestSplit_400 fastestSplit_1000 fastestSplit_1500 fastestSplit_1609 fastestSplit_5000 fastestSplit_10000 fastestSplit_21098 fastestSplit_42195 lactateThresholdBpm trainingStressScore averageSwolf activeLengths poolLength strokes averageSwimCadenceInStrokesPerMinute elevationGain averageHR maxHR avgPower normPower calories averageRunningCadenceInStepsPerMinute averageBikingCadenceInRevPerMinute activityTrainingLoad aerobicTrainingEffect anaerobicTrainingEffect hrTimeInZone_1 hrTimeInZone_2 hrTimeInZone_3 hrTimeInZone_4 hrTimeInZone_5") {
 				if n, ok := r[f].(float64); ok {
 					a[f] = n
 				}
@@ -229,7 +232,13 @@ func (s *service) load(today time.Time) (M, error) {
 			}
 		}
 	}
-	return M{"days": days, "activities": acts, "today": date(0), "warnings": warnings}, nil
+	profiles := []M{}
+	if zones, err := s.list("/biometric-service/heartRateZones/v2?generateDefaults=false"); err == nil {
+		for _, z := range zones {
+			profiles = append(profiles, M{"sport": z["sport"], "max": z["maxHeartRateUsed"], "rest": z["restingHeartRateUsed"], "lt": z["lactateThresholdHeartRateUsed"]})
+		}
+	}
+	return M{"profiles": profiles, "days": days, "activities": acts, "today": date(0), "warnings": warnings}, nil
 }
 
 // One private owner per deployment. Credentials and Garmin tokens stay server-side.
@@ -296,11 +305,28 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	if (r.URL.Path == "/" || r.URL.Path == "/index.html") && (r.Method == "GET" || r.Method == "HEAD") {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(page)
 		return
+	}
+	if r.Method == "GET" || r.Method == "HEAD" {
+		switch r.URL.Path {
+		case "/lab.js", "/explore.js", "/exports.js", "/lab.css":
+			body, err := assets.ReadFile(r.URL.Path[1:])
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			mime := "text/javascript"
+			if strings.HasSuffix(r.URL.Path, ".css") {
+				mime = "text/css"
+			}
+			w.Header().Set("Content-Type", mime+"; charset=utf-8")
+			w.Write(body)
+			return
+		}
 	}
 	if r.URL.Path != "/api/tempo" {
 		http.NotFound(w, r)
@@ -373,7 +399,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			act["proof"] = a.sign("lap", act["id"].(string))
 		}
 		send(200, data)
-	case "laps":
+	case "laps", "stream":
 		if activityID(p.ID) == "" || !hmac.Equal([]byte(p.Proof), []byte(a.sign("lap", p.ID))) {
 			fail(403, "Refresh your activities first.")
 			return
@@ -385,6 +411,16 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b, err := s.call("/download-service/files/activity/" + p.ID)
 		if err != nil {
 			fail(502, err.Error())
+			return
+		}
+		if p.Op == "stream" {
+			points := []point{}
+			decoded := decodeFile(b, &points)
+			if len(points) < 2 {
+				fail(422, "No usable time series in this activity. Try a different workout.")
+				return
+			}
+			send(200, M{"points": points, "laps": decoded})
 			return
 		}
 		laps := readLaps(b)

@@ -8,7 +8,9 @@ import (
 	"strings"
 )
 
-// Decode only standard lap summaries. Ignore other records, GPS, developer fields and descriptions.
+// Standard FIT laps and optional record samples. Never include GPS or absolute timestamps.
+// Relative seconds, cumulative metres, HR, watts, cadence, speed (m/s). Missing = -1.
+type point [6]float64
 type field struct{ id, size int }
 type definition struct {
 	message uint16
@@ -16,7 +18,8 @@ type definition struct {
 	fields  []field
 }
 
-func readLaps(b []byte) []M {
+func readLaps(b []byte) []M { return decodeFile(b, nil) }
+func decodeFile(b []byte, points *[]point) []M {
 	if len(b) > 4 && string(b[:2]) == "PK" {
 		z, e := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 		if e != nil {
@@ -33,14 +36,14 @@ func readLaps(b []byte) []M {
 				if e != nil {
 					return nil
 				}
-				return fit(data)
+				return fit(data, points)
 			}
 		}
 		return nil
 	}
-	return fit(b)
+	return fit(b, points)
 }
-func fit(b []byte) []M {
+func fit(b []byte, points *[]point) []M {
 	if len(b) < 12 || b[0] < 12 || string(b[8:12]) != ".FIT" {
 		return nil
 	}
@@ -49,6 +52,7 @@ func fit(b []byte) []M {
 	if end > len(b) {
 		return nil
 	}
+	var previous, origin uint32
 	defs := [16]definition{}
 	laps := []M{}
 	for pos < end {
@@ -94,13 +98,22 @@ func fit(b []byte) []M {
 			return nil
 		}
 		var nums [20]float64
+		sample := point{-1, -1, -1, -1, -1, -1}
+		var stamp uint32
+		if h&128 != 0 && previous != 0 {
+			stamp = (previous &^ 31) | uint32(h&31)
+			if stamp < previous {
+				stamp += 32
+			}
+		}
+
 		for _, f := range d.fields {
 			if pos+f.size > end {
 				return nil
 			}
 			data := b[pos : pos+f.size]
 			pos += f.size
-			if d.message != 19 || f.id < 7 || f.id > 19 {
+			if f.id != 253 && !(d.message == 19 && f.id >= 7 && f.id <= 19) && !(d.message == 20 && points != nil && (f.id == 3 || f.id == 4 || f.id == 5 || f.id == 6 || f.id == 7 || f.id == 73)) {
 				continue
 			}
 			var n uint32
@@ -123,7 +136,42 @@ func fit(b []byte) []M {
 			default:
 				continue
 			}
-			nums[f.id] = float64(n)
+			if f.id == 253 {
+				stamp = n
+				continue
+			}
+			if d.message == 19 {
+				nums[f.id] = float64(n)
+				continue
+			}
+			switch f.id {
+			case 3:
+				if n >= 30 && n <= 240 {
+					sample[2] = float64(n)
+				}
+			case 4:
+				sample[4] = float64(n)
+			case 5:
+				sample[1] = float64(n) / 100
+			case 6, 73:
+				sample[5] = float64(n) / 1000
+			case 7:
+				sample[3] = float64(n)
+			}
+		}
+		if stamp != 0 {
+			previous = stamp
+		}
+		if points != nil && d.message == 20 && stamp != 0 {
+			if origin == 0 {
+				origin = stamp
+			}
+			if stamp >= origin && len(*points) < 75000 {
+				sample[0] = float64(stamp - origin)
+				if len(*points) == 0 || sample[0] > (*points)[len(*points)-1][0] {
+					*points = append(*points, sample)
+				}
+			}
 		}
 		if d.message == 19 && nums[8] > 0 {
 			laps = append(laps, M{"duration": nums[8] / 1000, "distance": nums[9] / 100, "averageHR": nums[15], "maxHR": nums[16], "avgPower": nums[19]})
