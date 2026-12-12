@@ -1,0 +1,8 @@
+.env
+.env.*
+.vercel/
+*.fit
+*.csv
+*.zip
+.DS_Store
+/tempo
