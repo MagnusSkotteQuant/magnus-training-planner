@@ -25,7 +25,8 @@ function lineChart(key, values, color, label, zero = false) {
       y = Y(v);
     line += (start ? "M" : "L") + x + " " + y;
     start = false;
-    dots += `<ellipse cx="${x}" cy="${y}" rx="${n > 28 ? 2 : 3.3}" ry="${n > 28 ? 1.7 : 2.6}" fill="${color}"/>`;
+    if (n <= 180 || (!finite(values[i - 1]) && !finite(values[i + 1])))
+      dots += `<ellipse cx="${x}" cy="${y}" rx="${n > 28 ? 2 : 3.3}" ry="${n > 28 ? 1.7 : 2.6}" fill="${color}"/>`;
   });
   return `<div class="interactive" data-chart="${key}" data-values="${JSON.stringify(values)}" style="--accent:${color}" role="slider" tabindex="0" aria-label="${label}. Arrow keys change day. Enter opens day." aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${n}">
  <svg viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true">${[10, 50, 90].map((y) => `<path d="M0 ${y}H500" stroke="#dce4e1" stroke-dasharray="4 4"/>`).join("")}<path d="${line}" fill="none" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dots}</svg>
@@ -45,7 +46,14 @@ function cursor(chart, index) {
   chart.classList.add("scrub");
   chart.dataset.day = day;
   const label =
-    fmt(day, { weekday: "short", day: "numeric", month: "short" }) + " · " + displayValue(k, v);
+    fmt(day, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      ...(range > 365 ? { year: "2-digit" } : {}),
+    }) +
+    " · " +
+    displayValue(k, v);
   chart.setAttribute("aria-valuenow", index + 1);
   chart.setAttribute("aria-valuetext", label);
   const bubble = chart.querySelector(".bubble"),
@@ -133,11 +141,11 @@ function openDay(day) {
   if (!d) return;
   currentDay = day;
   const list = acts.filter((a) => a.date === day),
-    load = loadSeries(84).find((x) => x.date === day),
+    load = loadSeries(depth()).find((x) => x.date === day),
     limit = add(db.today, 1 - range);
   dialog(
     `<div class="between"><div class="eyebrow">Daily detail</div>${closeBtn}</div><div class="between">
- <button class="btn" aria-label="Previous day" data-day="${add(day, -1)}" ${day <= limit ? "disabled" : ""}>‹</button><h2>${fmt(day, { weekday: "short", day: "numeric", month: "short" })}</h2><button class="btn" aria-label="Next day" data-day="${add(day, 1)}" ${day === db.today ? "disabled" : ""}>›</button></div>
+ <button class="btn" aria-label="Previous day" data-day="${add(day, -1)}" ${day <= limit ? "disabled" : ""}>‹</button><h2>${fmt(day, { weekday: "short", day: "numeric", month: "short", ...(range > 365 ? { year: "2-digit" } : {}) })}</h2><button class="btn" aria-label="Next day" data-day="${add(day, 1)}" ${day === db.today ? "disabled" : ""}>›</button></div>
  <div class="detail">${Object.keys(meta)
    .map((k) => `<div><small>${meta[k][0]}</small><b>${val(k, d[k])}</b></div>`)
    .join(
@@ -337,7 +345,11 @@ function wireTrace(a) {
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
       move(
-        clamp(+graph.getAttribute("aria-valuenow") + (e.key === "ArrowRight" ? 1 : -1), 0, p.length - 1),
+        clamp(
+          +graph.getAttribute("aria-valuenow") + (e.key === "ArrowRight" ? 1 : -1),
+          0,
+          p.length - 1,
+        ),
       );
     }
   };

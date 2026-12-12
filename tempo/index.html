@@ -23,23 +23,23 @@ function icon(k,n=18,c=''){return '<svg class="'+c+'" width="'+n+'" height="'+n+
 icons.Swim='M2 16q2 2 5 0t5 0 5 0 5 0M2 20q2 2 5 0t5 0 5 0 5 0M5 14l6-5-4-4H3m8 4 5 5m4-6a2 2 0 1 1-4 0 2 2 0 1 1 4 0';
 const colors={Run:'#ff6838',Ride:'#218e91',Swim:'#3874ce',Strength:'#776ea9',Other:'#9daaad'},sports=Object.keys(colors);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const at=d=>new Date(d+'T12:00:00Z'),iso=d=>d.toISOString().slice(0,10),add=(d,i)=>iso(new Date(+at(d)+i*86400000)),fmt=(d,opt={day:'numeric',month:'short'})=>at(d).toLocaleDateString('en-GB',{...opt,timeZone:'UTC'}),pad=x=>String(x).padStart(2,'0');
+const at=d=>new Date(d+'T12:00:00Z'),iso=d=>d.toISOString().slice(0,10),add=(d,i)=>iso(new Date(+at(d)+i*86400000)),fmt=(d,opt={day:'numeric',month:'short'})=>at(d).toLocaleDateString('en-GB',{...(range>365&&!opt.weekday?{year:'2-digit'}:{}),...opt,timeZone:'UTC'}),pad=x=>String(x).padStart(2,'0');
 function time(s,long=false){if(!Number.isFinite(s))return '—';let n=Math.round(s/60),h=Math.floor(n/60),m=n%60;return long?'<b class="huge">'+h+'<span>h</span> '+pad(m)+'<span>m</span></b>':h?h+'h '+pad(m)+'m':m+'m'}
 function clock(s){if(!(s>0))return '—';let n=Math.round(s);return (n>=3600?Math.floor(n/3600)+':'+pad(Math.floor(n/60)%60):Math.floor(n/60))+':'+pad(n%60)}
 const pace=(a,mile=false)=>a.distance>0?clock(a.duration*1000*(mile?1.609344:1)/a.distance):'—';
 function sport(a){let k=String(a.type||'').toLowerCase();return /swim|lap_pool|open_water/.test(k)?'Swim':/running|run$|jogg/.test(k)?'Run':/cycl|bik|virtual_ride|gravel_ride/.test(k)?'Ride':/strength|weight_lifting/.test(k)?'Strength':'Other'}
 const sum=(a,f)=>a.reduce((s,v)=>s+(+v[f]||0),0),avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
-function sample(){
+function sample(count=84){
  let today=iso(new Date(Date.now()-new Date().getTimezoneOffset()*60000)),days={},activities=[],seq=0;
- for(let i=83;i>=0;i--){
- let date=add(today,-i),u=Math.sin(1.7*i),v=Math.cos(2.42*i),p=1-i/330;
- days[date]={date,hrv:Math.round(79+8*u+5*v-i/12),rhr:Math.round(45-2*u+v+i/26),sleep:Math.round(28140+2500*v-1450*u),score:Math.round(83+7*v-4*u),battery:Math.round(55+21*v+14*u),stress:Math.round(28+8*v),steps:Math.round(12500+4500*u)};
+ for(let i=count-1;i>=0;i--){
+ let date=add(today,-i),u=Math.sin(1.7*i),v=Math.cos(2.42*i),p=1-Math.min(i,83)/330;
+ days[date]={date,hrv:Math.round(79+8*u+5*v-Math.min(i,83)/12),rhr:Math.round(45-2*u+v+Math.min(i,83)/26),sleep:Math.round(28140+2500*v-1450*u),score:Math.round(83+7*v-4*u),battery:Math.round(55+21*v+14*u),stress:Math.round(28+8*v),steps:Math.round(12500+4500*u)};
  function push(type,name,km,sec,hr,power){
- activities.push({id:String(++seq),name,date,time:date+' 08:30:00',type,distance:km*1000,duration:Math.round(sec),averageHR:Math.round(hr),maxHR:Math.round(hr+14),avgPower:power,calories:Math.round(sec*.175),elevationGain:Math.round(km*4.5),hrTimeInZone_1:sec*.1,hrTimeInZone_2:sec*.4,hrTimeInZone_3:sec*.27,hrTimeInZone_4:sec*.2,hrTimeInZone_5:sec*.03})}
+ activities.push({id:date.replaceAll('-','')+type,name,date,time:date+' 08:30:00',type,distance:km*1000,duration:Math.round(sec),averageHR:Math.round(hr),maxHR:Math.round(hr+14),avgPower:power,calories:Math.round(sec*.175),elevationGain:Math.round(km*4.5),hrTimeInZone_1:sec*.1,hrTimeInZone_2:sec*.4,hrTimeInZone_3:sec*.27,hrTimeInZone_4:sec*.2,hrTimeInZone_5:sec*.03})}
  let m=i%7;
  if([0,1,3,5].includes(m)){
  let km=i===0?10:Math.round(({0:19,1:9,3:13,5:14}[m]+2*u)*p);
- push('running',i===0?'10K progression':m===0?'Long run':m===3?'Threshold intervals':'Easy run',km,i===0?2320:km*(m===3?260:289+v*8),i===0?173:m===3?161:131+4*u,null)}
+ push('running',i===0?'10K progression':m===0?'Long run':m===3?'Threshold intervals':'Easy run',km,i===0?2320:km*(m===3?260:273+v*6-u*18+Math.min(i,300)*.04),i===0?173:m===3?161+4*v:142+11*u,null)}
  if([2,4,6].includes(m))push('indoor_cycling','Zwift · Endurance',Math.round(36*p+u*5),Math.round((4200+900*u)*p),128+5*v,Math.round(158+u*7));
  if([2,5,6].includes(m))push('strength_training',m===5?'Lower body':'Upper body',0,Math.round(3000+420*v),107+u*6,null)
  }
@@ -49,8 +49,8 @@ function sample(){
  }
  let latest=activities.at(-1);
  Object.assign(latest,{fastestSplit_400:79,fastestSplit_1000:214,fastestSplit_1500:335,fastestSplit_5000:1140,elapsedDuration:latest.duration});
- for(let i=4;i<84;i+=9){
-  let date=add(today,-i);activities.push({id:String(++seq),name:'Pool · Freestyle',type:'lap_swimming',date,time:date+' 12:00:00',distance:1500,duration:1900+i,movingDuration:1740+i,activeLengths:60,poolLength:2500,strokes:1050,averageSwolf:47,averageHR:133,maxHR:165})
+ for(let i=4;i<count;i+=9){
+  let date=add(today,-i);activities.push({id:date.replaceAll('-','')+'swim',name:'Pool · Freestyle',type:'lap_swimming',date,time:date+' 12:00:00',distance:1500,duration:1900+i%80,movingDuration:1740+i%80,activeLengths:60,poolLength:2500,strokes:1050,averageSwolf:47,averageHR:133,maxHR:165})
  }
  return {today,days,activities,warnings:[],profiles:[{sport:'RUNNING',max:195,lt:171}]}
 }
@@ -83,18 +83,18 @@ function hero(list){
  let prev=acts.filter(a=>a.date<add(db.today,1-range)&&a.date>=add(db.today,1-range*2)),hours=sum(list,'duration'),before=sum(prev,'duration'),delta=before?Math.round((hours/before-1)*100):0;
  let metrics=[[(sum(running,'distance')/1000).toFixed(1)+' km','Running'],[time(sum(rides,'duration')),'Cycling'],[(sum(list.filter(a=>a.kind==='Swim'),'distance')||0).toLocaleString('en-GB',{maximumFractionDigits:0})+' m','Swimming'],[time(sum(lifting,'duration')),'Strength'],[list.length,'Sessions']];
  if(other.length&&!lifting.length)metrics[3]=[time(sum(other,'duration')),'Other'];
- return `<section class="hero">${terrain()}<div class="eyebrow">Total training time</div>${time(hours,true)}<p>${range<84&&before?`<b>${delta>0?'+':''}${delta}%</b> vs previous ${range} days`:`${fmt(add(db.today,1-range))} – ${fmt(db.today)} · All sports`}</p><div class="heroStats">${metrics.map(([v,k],i)=>`<div style="border-color:${['#fd7242','#53c3bd','#82b9ff','#b8a8ee','#c5d0d3'][i]}"><b>${v}</b><small>${k}</small></div>`).join('')}</div></section>`
+ return `<section class="hero">${terrain()}<div class="eyebrow">Total training time</div>${time(hours,true)}<p>${range*2<=depth()&&before?`<b>${delta>0?'+':''}${delta}%</b> vs previous ${range} days`:`${fmt(add(db.today,1-range))} – ${fmt(db.today)} · All sports`}</p><div class="heroStats">${metrics.map(([v,k],i)=>`<div style="border-color:${['#fd7242','#53c3bd','#82b9ff','#b8a8ee','#c5d0d3'][i]}"><b>${v}</b><small>${k}</small></div>`).join('')}</div></section>`
 }
 function bars(list){
- let bins=[],span=range===84?7:1;
+ let bins=[],span=range>365?Math.ceil(range/32):range>182?14:range>28?7:1;
  for(let i=1-range;i<=0;i+=span){
- const start=add(db.today,i),end=add(start,span-1),set=list.filter(a=>a.date>=start&&a.date<=end);
+ const start=add(db.today,i),end=add(start,Math.min(span-1,-i)),set=list.filter(a=>a.date>=start&&a.date<=end);
  const vals=sports.map(k=>sum(set.filter(a=>a.kind===k),'duration'));
- bins.push({vals,start,end,total:sum(set,'duration'),desc:fmt(start)+(span===7?' – '+fmt(end):'')+' · '+(set.length?vals.map((v,i)=>v?sports[i]+' '+time(v):'').filter(Boolean).join(' · '):'No sessions')})}
+ bins.push({vals,start,end,total:sum(set,'duration'),desc:fmt(start)+(span>1?' – '+fmt(end):'')+' · '+(set.length?vals.map((v,i)=>v?sports[i]+' '+time(v):'').filter(Boolean).join(' · '):'No sessions')})}
  const max=Math.max(...bins.map(x=>x.total)),step=Math.max(.5,Math.ceil(max/3600/4*2)/2),cap=step*4*3600;
- return `<section class="card"><div class="between"><h2>Training volume</h2><small>${span===7?'Weekly':'Daily'} · hours</small></div><div class="legend">${sports.map(s=>`<span><i class="dot" style="background:${colors[s]}"></i>${s}</span>`).join('')}</div>
+ return `<section class="card"><div class="between"><h2>Training volume</h2><small>${span===1?'Daily':span===7?'Weekly':span+'-day blocks'} · hours</small></div><div class="legend">${sports.map(s=>`<span><i class="dot" style="background:${colors[s]}"></i>${s}</span>`).join('')}</div>
  <div class="bars"><div class="plot">${[0,1,2,3,4].map(i=>`<div class="gridline" style="bottom:${i*25}%"><span>${step*i}h</span></div>`).join('')}
- ${bins.map(({vals,start,end,desc},i)=>`<button class="col" data-start="${start}" data-end="${end}" aria-label="${desc}" title="${desc}"><span class="tick">${i%(range===28?5:range===84?2:1)===0?fmt(start,range===7?{weekday:'short'}:undefined):''}</span>${vals.map((v,j)=>v?`<i class="block" style="height:${v/cap*100}%;background:${colors[sports[j]]}"></i>`:'').join('')}</button>`).join('')}</div></div>
+ ${bins.map(({vals,start,end,desc},i)=>`<button class="col" data-start="${start}" data-end="${end}" aria-label="${desc}" title="${desc}"><span class="tick">${i%(Math.ceil(bins.length/6))===0?fmt(start,range===7?{weekday:'short'}:undefined):''}</span>${vals.map((v,j)=>v?`<i class="block" style="height:${v/cap*100}%;background:${colors[sports[j]]}"></i>`:'').join('')}</button>`).join('')}</div></div>
  <div class="chartHint" id="hint">Select a bar to see its sessions.</div></section>`
 }
 function recovery(){return `<section class="card"><div class="between"><h2>Recovery</h2><button class="link" data-view="2">Today →</button></div>${['hrv','rhr','sleep','battery'].map(k=>`<button class="metric" data-view="2"><div><small>${meta[k][0]}</small><b>${val(k,db.days[db.today][k],false)}</b> <span class="unit">${meta[k][1]}</span></div>${spark(k)}</button>`).join('')}</section>`}
@@ -106,16 +106,17 @@ function log(list){return `<section class="card"><div class="filters"><input typ
 function select(list){return list.filter(a=>(!filter||a.kind===filter)&&(!chosenDay||a.date>=chosenDay[0]&&a.date<=chosenDay.at(-1))&&String(a.name||a.kind).toLowerCase().includes(query.toLowerCase()))}
 function actions(){
  document.body.classList.toggle('demo',demo);
- $('#actions').innerHTML=`<span class="pill"><i class="signal"></i>${preview?'Demo data':synced?'Synced '+synced:'Garmin'}</span>${preview?'<button class="btn primary" id="deploySetup">Set up Tempo</button>':`<button class="btn" id="sync" ${syncing?'disabled':''}>${syncing?icon('sync',16,'busy')+' Syncing':icon('sync',15)+' Sync'}</button>`}<button aria-label="Settings" id="settings" class="circle">${icon('settings',18)}</button>`
+ $('#actions').innerHTML=`<span class="pill"><i class="signal"></i>${preview?'Demo data':synced?'Synced '+synced:'Garmin'}</span>${preview?'<button class="btn primary" id="deploySetup">Set up Tempo</button>':`<button class="btn" id="sync" ${syncing||historyJob?'disabled':''}>${syncing?icon('sync',16,'busy')+' Syncing':icon('sync',15)+' Sync'}</button>`}<button aria-label="Settings" id="settings" class="circle">${icon('settings',18)}</button>`
 }
 function draw(){
- const list=inRange(),titles=['Overview','Sessions','Recovery','Metrics','Swim'];actions();
+ const list=inRange(),titles=['Overview','Sessions','Recovery','Metrics','Swim','Insights'];actions();
  $('#nav').innerHTML=titles.map((v,i)=>`<button data-view="${i}" class="${i===view?'on':''}">${v}</button>`).join('');
- main.innerHTML=`<div class="heading between"><div><div class="eyebrow">${demo?'Sample · ':''}${fmt(add(db.today,1-range))} — ${fmt(db.today,{day:'numeric',month:'short',year:'numeric'})}</div><h1>${['Training overview','Session log','Recovery trends','Performance metrics','Swimming'][view]}</h1></div><div class="row headingTools"><button class="btn" id="export" title="Export CSV" aria-label="Export CSV">${icon("download",16)} CSV</button><div class="seg">${[7,28,84].map(n=>`<button class="${range===n?'on':''}" data-range="${n}">${n}D</button>`).join('')}</div></div></div>
- ${[error,...db.warnings].filter(Boolean).map(e=>'<div class="warn">'+esc(e)+'</div>').join('')}
- ${view===0?hero(list)+'<div class="grid">'+bars(list)+recovery()+'</div><section class="card"><div class="between sectionHead"><h2>Recent sessions</h2><button class="link" data-view="1">View all →</button></div>'+rows(list.slice(0,5))+'</section>':view===1?log(list):view===2?health():view===3?metricsPage():swimPage(list)}
+ main.innerHTML=`<div class="heading between"><div><div class="eyebrow">${demo?'Sample · ':''}${fmt(add(db.today,1-range))} — ${fmt(db.today,{day:'numeric',month:'short',year:'numeric'})}</div><h1>${['Training overview','Session log','Recovery trends','Performance metrics','Swimming','Performance insights'][view]}</h1></div><div class="row headingTools"><button class="btn" id="export" title="Export CSV" aria-label="Export CSV">${icon("download",16)} CSV</button><div class="seg">${[7,28,84,365].map(n=>`<button class="${range===n?'on':''}" data-range="${n}">${n===365?'1Y':n+'D'}</button>`).join('')}<button class="${[7,28,84,365].includes(range)?'':'on'}" id="moreHistory">${[7,28,84,365].includes(range)?'More':range+'D'} ▾</button></div></div></div>
+ <div id="historyStatus" role="status"></div>
+ ${[error,...db.warnings,...(db.olderWarnings||[])].filter(Boolean).map(e=>'<div class="warn">'+esc(e)+'</div>').join('')}
+ ${view===0?hero(list)+'<div class="grid">'+bars(list)+recovery()+'</div><section class="card"><div class="between sectionHead"><h2>Recent sessions</h2><button class="link" data-view="1">View all →</button></div>'+rows(list.slice(0,5))+'</section>':view===1?log(list):view===2?health():view===3?metricsPage():view===4?swimPage(list):insightsPage(list)}
  <footer class="between footer"><span>${demo?'Illustrative data only · No Garmin readings shown':'Garmin Connect · Auto-sync every 30 min while open'}</span><button class="link" id="about">About the numbers</button></footer>`;
- wire();document.querySelectorAll('.col').forEach(b=>b.onfocus=b.onmouseenter=()=>$('#hint').textContent=b.title);
+ wire();statusText();wireInsights();document.querySelectorAll('.col').forEach(b=>b.onfocus=b.onmouseenter=()=>$('#hint').textContent=b.title);
  if($('#search')){$('#search').oninput=e=>{query=e.target.value;$('#rows').innerHTML=rows(select(list))};$('#sport').onchange=e=>{filter=e.target.value;$('#rows').innerHTML=rows(select(list))}}
 }
 function dialog(content,wide=false){
@@ -131,7 +132,7 @@ function details(a){
  dialog(`<div class="between"><div class="eyebrow">${demo?'Demo · ':''}${fmt(a.date)} · ${a.kind}</div>${closeBtn}</div><h2>${esc(a.name||a.kind)}</h2><div class="detail">${metrics.filter(v=>v[1]).map(([label,v])=>`<div><small>${label}</small><b>${v}</b></div>`).join('')}</div>
  ${odd?'<div class="warn">Garmin reported '+Math.round(a.elevationGain).toLocaleString('en-GB')+' m of climbing. This looks unusually high for the distance. Pace uses actual time and distance.</div>':''}
  ${total?`<h3>Heart rate zones</h3><div class="zone">${zones.map((v,i)=>`<span style="width:${100*v/total}%;background:${['#b6c4ca','#4aa8b2','#57a979','#fda340','#f15b38'][i]}"></span>`).join('')}</div><div class="between">${zones.map((v,i)=>`<small>Z${i+1} · ${time(v)}</small>`).join('')}</div>`:''}
- ${detailExtras(a)}${run||ride||a.kind==="Swim"?'<h3>Recorded laps</h3><div id="lapArea"><button class="btn" id="laps">Load laps</button></div>':''}
+ ${detailExtras(a)}${insightDetail(a)}${run||ride||a.kind==="Swim"?'<h3>Recorded laps</h3><div id="lapArea"><button class="btn" id="laps">Load laps</button></div>':''}
  <button class="btn primary fill" id="copy">Copy for coach</button><div id="copied"></div>`,true);
  wireTrace(a);if(lapCache[a.id]&&$('#lapArea'))showLaps(lapCache[a.id])
 }
@@ -174,7 +175,7 @@ function welcome(){
  dialog(`<div class="between"><div class="eyebrow">Tempo &nbsp; / &nbsp; Get started</div>${closeBtn}</div><h2>Make it yours</h2><p>This public preview uses sample data. To load your own training history, deploy a personal copy with Vercel. Your Mac can stay switched off.</p><h3>One-time setup</h3><p>Sign in with GitHub and keep the new repository private. Set these two values only in Vercel.</p><p><strong>GARMIN_API_KEY</strong><br>Paste your Garmin Connect Personal API key.</p><p><strong>TEMPO_PASSWORD</strong><br>Choose a separate random password of at least 16 characters for your dashboard.</p><p>Open the deployed site on your phone and sign in with your dashboard password. Bookmark that address.</p><a id="deploy" class="btn hot fill" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMagnusSkotteQuant%2Fmagnus-training-planner%2Ftree%2Fmain%2Ftempo&env=GARMIN_API_KEY,TEMPO_PASSWORD&envDescription=Paste%20your%20Garmin%20Personal%20API%20key%20and%20choose%20a%20separate%20random%20dashboard%20password%20of%20at%20least%2016%20characters.&project-name=tempo-endurance&repository-name=tempo-endurance" rel="noreferrer noopener" target="_blank">Deploy with Vercel →</a><button class="btn fill" id="demo">Explore sample data</button>`)
 }
 function login(message=''){
- resetLab();connected=false;db=null;acts=[];lapCache={};active=null;lapData=[];selected.clear();query=filter=chosenDay=synced=error='';view=0;demo=false;
+ resetLab();resetHistory();connected=false;db=null;acts=[];lapCache={};active=null;lapData=[];selected.clear();query=filter=chosenDay=synced=error='';view=0;demo=false;
  if(modal.open)modal.close();modal.innerHTML='';
  $('#actions').innerHTML='';$('#nav').innerHTML='';document.body.classList.remove('demo');
  main.innerHTML=`<section class="signin"><div class="hero">${terrain()}<div class="eyebrow">Training & recovery</div><h1>Your training log</h1></div><div class="pad"><h2>Welcome back</h2><p>Sign in with your Tempo password.</p><label for="key">Dashboard password</label><input id="key" class="field" type="password" maxlength="512" placeholder="Enter your password" autocomplete="current-password"><label class="check"><input type="checkbox" id="save"> Stay signed in for 30 days on this device</label><div class="err" role="alert" id="err">${esc(message)}</div><button id="submit" class="btn hot fill">Sign in</button><p class="subtle">Your Garmin key stays on the server.</p></div></section>`;
@@ -188,10 +189,10 @@ async function connect(){
  catch(e){msg.textContent=e.message;btn.disabled=false;btn.textContent='Try again'}
 }
 async function sync(){
- if(syncing||!connected)return;
+ if(syncing||historyJob||!connected)return;
  syncing=true;actions();lastSync=Date.now();
  if(!db)main.innerHTML='<section class="card empty" style="margin-top:35px"><h2>Reading your last 84 days…</h2><p>Fetching sessions, HRV, sleep and daily summaries.</p></section>';
- try{const data=await post('sync');synced=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});error='';use(data,false)}
+ try{const data=await post('sync');synced=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});error='';await applyLive(data)}
  catch(e){error=e.message;
  if(db){error+=' Showing previous readings.';draw()}
  else main.innerHTML=`<section class="card" style="margin-top:35px"><h2>Couldn’t sync Garmin</h2><p class="warn">${esc(error)}</p><button class="btn" id="retry">Try again</button></section>`}
@@ -199,18 +200,18 @@ async function sync(){
 }
 function settings(){
  if(preview){welcome();return}
- dialog(`<div class="between"><h2>Settings</h2>${closeBtn}</div><p>Tempo checks Garmin every 30 minutes while open. Use Sync to refresh after your watch uploads a session.</p><p>Dates use Copenhagen time. Your Vercel project processes the readings. No training history is written to GitHub.</p><p>To change the Garmin key or dashboard password, update the corresponding environment variable in your Vercel project and redeploy.</p><button class="btn fill" id="forget">Sign out on this device</button><div class="err" id="err" role="alert"></div>`)
+ dialog(`<div class="between"><h2>Settings</h2>${closeBtn}</div><p>Tempo checks Garmin every 30 minutes while open. Use Sync to refresh after your watch uploads a session.</p><p>Dates use Copenhagen time. Your Vercel project processes the readings. No training history is written to GitHub.</p><p>To change the Garmin key or dashboard password, update the corresponding environment variable in your Vercel project and redeploy.</p>${cacheControl()}<button class="btn fill" id="forget">Sign out on this device</button><div class="err" id="err" role="alert"></div>`)
 }
 async function logout(){
- try{await post('logout');login()}
+ try{await post('logout');await eraseHistory();login(cacheNote)}
  catch(e){$('#err').textContent=e.message}
 }
 
-function about(){dialog(`<div class="between"><h2>About the numbers</h2>${closeBtn}</div><p>All windows include today. The 84-day chart groups each seven days together. Time is summed from Garmin activity durations. Multisport children are skipped when the parent is present. Separately recorded duplicates still count.</p><p>Recovery shows today’s values with up to 28 days of history. Period averages use available readings only. Body Battery is the latest value available each day.</p><p>Lap pace uses recorded timer time and distance. Selected heart rate is a time-weighted average of laps that recorded heart rate. The ascent flag appears on runs above both 800 m of climbing and 30% of total distance. It never rewrites the original values.</p><p>CSV files contain the displayed date range. Choose columns in the CSV exporter. Session names may identify places. Route coordinates and access credentials are excluded.</p>`)}
+function about(){dialog(`<div class="between"><h2>About the numbers</h2>${closeBtn}</div><p>All windows include today. Longer ranges group volume into date blocks. Choose More to load older history. Time is summed from Garmin activity durations. Multisport children are skipped when the parent is present. Separately recorded duplicates still count.</p><p>Overview previews up to 28 days. Recovery shows the selected range. Period averages use available readings only. Body Battery is the latest value available each day.</p><p>Lap pace uses recorded timer time and distance. Selected heart rate is a time-weighted average of laps that recorded heart rate. The ascent flag appears on runs above both 800 m of climbing and 30% of total distance. It never rewrites the original values.</p><p>CSV files contain the displayed date range. Choose columns in the CSV exporter. Session names may identify places. Route coordinates and access credentials are excluded.</p>`)}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.view!=null){view=+d.view;filter=query=chosenDay='';draw();window.scrollTo(0,0)}
- if(d.range){range=+d.range;chosenDay='';draw()}
+ if(d.range)changeRange(+d.range)
  if(d.start){chosenDay=d.start===d.end?[d.start]:[d.start,d.end];query=filter='';view=1;draw();window.scrollTo(0,0)}
  if(d.act!=null)details(acts[+d.act]);if(d.csv)openExport(d.csv);
  switch(b.id){
@@ -243,4 +244,4 @@ async function start(){
 }
 </script>
 <script src="lab.js"></script><script src="explore.js"></script><script src="exports.js"></script>
-<script>start();</script></body></html>
+<script src="performance.js"></script><script src="history.js"></script><script src="insights.js"></script><script>start();</script></body></html>

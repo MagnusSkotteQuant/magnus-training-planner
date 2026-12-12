@@ -86,7 +86,9 @@ function calibration() {
 function impulse(seconds, hr, c) {
   if (!(c.max > c.rest && c.rest > 0 && seconds > 0 && hr >= c.rest && hr <= c.max + 3)) return null;
   const r = clamp((hr - c.rest) / (c.max - c.rest), 0, 1);
-  return (seconds / 60) * r * (c.curve === "F" ? 0.86 * Math.exp(1.67 * r) : 0.64 * Math.exp(1.92 * r));
+  return (
+    (seconds / 60) * r * (c.curve === "F" ? 0.86 * Math.exp(1.67 * r) : 0.64 * Math.exp(1.92 * r))
+  );
 }
 function loadOf(a, c = calibration()) {
   const basic = impulse(a.duration, a.averageHR, c),
@@ -112,9 +114,14 @@ function loadOf(a, c = calibration()) {
   };
 }
 function loadSeries(n = range) {
+  const grouped = new Map();
+  for (const a of acts) {
+    if (!grouped.has(a.date)) grouped.set(a.date, []);
+    grouped.get(a.date).push(a);
+  }
   const cal = calibration(),
-    all = days(84).map((d) => {
-      const list = acts.filter((a) => a.date === d.date),
+    all = days(depth()).map((d) => {
+      const list = grouped.get(d.date) || [],
         scored = list.map((a) => ({ a, ...loadOf(a, cal) })).filter((x) => x.value != null);
       const x = {
         date: d.date,
@@ -142,6 +149,7 @@ function loadSeries(n = range) {
 }
 // FIT samples use wall-clock seconds. Blank or interrupted intervals are excluded.
 function demoSeries(a) {
+  if (a.name === "Threshold intervals") return sampleIntervals(a);
   const pts = [],
     n = Math.round(a.duration),
     step = Math.max(1, Math.ceil(n / 12000)),
@@ -175,7 +183,10 @@ function analyse(pts) {
       const hr = Math.round((h + pr[2]) / 2);
       hist.set(hr, (hist.get(hr) || 0) + t - pr[0]);
     }
-    if ((pr && (t - pr[0] > 15 || t <= pr[0] || d < pr[1] || d - pr[1] > 10 * (t - pr[0]))) || d < 0) {
+    if (
+      (pr && (t - pr[0] > 15 || t <= pr[0] || d < pr[1] || d - pr[1] > 10 * (t - pr[0]))) ||
+      d < 0
+    ) {
       if (run.length > 1) runs.push(run);
       run = [];
     }
@@ -248,6 +259,7 @@ async function getStream(a) {
     pack = demo ? demoSeries(a) : await post("stream", { id: a.id, proof: a.proof });
   if (g !== generation) throw Error("Session changed.");
   if (!pack.points?.length) throw Error("No recorded samples available.");
+  if (["Run", "Ride"].includes(a.kind)) updateExtra(a, { fit: performanceOf(pack.points, a.kind) });
   streams.set(a.id, pack);
   analysis.set(a.id, analyse(pack.points));
   if (pack.laps?.length) lapCache[a.id] = pack.laps;
@@ -316,7 +328,9 @@ function raceModel() {
   const estimates = chosen
     ? races.map(([d, label]) => {
         const secs = equivalent(chosen.s, chosen.d, d, kValue),
-          bounds = [1.06, 1.08].map((k) => equivalent(chosen.s, chosen.d, d, k)).sort((a, b) => a - b);
+          bounds = [1.06, 1.08]
+            .map((k) => equivalent(chosen.s, chosen.d, d, k))
+            .sort((a, b) => a - b);
         return { label, d, secs, pace: (secs * 1000) / d, low: bounds[0], high: bounds[1] };
       })
     : [];
@@ -513,6 +527,7 @@ async function scan(mode, items) {
     if (g !== generation) return;
   }
   scanning = false;
+  if (view === 5) draw();
   if (mode === "scan" && !trialID) {
     const fastest = trialRuns()
       .filter((a) => analysis.get(a.id)?.fast)

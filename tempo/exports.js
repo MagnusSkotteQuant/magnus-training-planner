@@ -19,9 +19,8 @@ function healthRow(d) {
 function dailyRow(d) {
   return { ...healthRow(db.days[d.date]), ...d };
 }
-function sessionRow(a) {
-  const c = calibration(),
-    l = loadOf(a, c);
+function sessionRow(a, c = calibration()) {
+  const l = loadOf(a, c);
   const out = {
     date: a.date,
     sport: a.kind,
@@ -40,6 +39,7 @@ function sessionRow(a) {
     avg_power_w: a.avgPower,
     normalized_power_w: a.normPower,
     ascent_m: a.elevationGain,
+    terrain_ascent_m: storedFor(a).terrain?.gain,
     calories: a.calories,
     trimp: l.value,
     trimp_method: l.method,
@@ -90,20 +90,21 @@ function dataSets() {
     cs = critical(bestSplits()),
     cal = calibration();
   return {
-    daily: ["Daily training + recovery", () => loadSeries(84).map(dailyRow)],
-    sessions: ["Sessions", () => acts.map(sessionRow)],
-    health: ["Recovery readings", () => days(84).map(healthRow)],
+    ...insightSets(),
+    daily: ["Daily training + recovery", () => loadSeries(depth()).map(dailyRow)],
+    sessions: ["Sessions", () => acts.map((a) => sessionRow(a, cal))],
+    health: ["Recovery readings", () => days(depth()).map(healthRow)],
     load: [
       "Training load by day",
       () =>
-        loadSeries(84).map((r) => ({
+        loadSeries(depth()).map((r) => ({
           ...r,
           hr_reference_max: cal.max,
           hr_reference_rest: cal.rest,
           curve: cal.curve,
         })),
     ],
-    swims: ["Swimming", () => acts.filter((a) => a.kind === "Swim").map(sessionRow)],
+    swims: ["Swimming", () => acts.filter((a) => a.kind === "Swim").map((a) => sessionRow(a, cal))],
     laps: [
       "Loaded laps",
       () => acts.flatMap((a) => (lapCache[a.id] || []).map((l, i) => lapRow(a, l, i))),
@@ -194,7 +195,7 @@ function saveCSV(name, records, fields) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function openExport(type, one) {
-  const def = type || ["daily", "sessions", "health", "races", "swims"][view],
+  const def = type || ["daily", "sessions", "health", "races", "swims", "insights"][view],
     sets = dataSets();
   dialog(
     `<div class="between"><h2>Export CSV</h2>${closeBtn}</div>
@@ -208,18 +209,18 @@ function openExport(type, one) {
     const k = $("#dataset").value,
       records = sets[k][1](),
       fields = Object.keys(records[0] || {}),
-      dated = !["races", "best", "test"].includes(k),
-      bySport = ["sessions", "laps"].includes(k);
+      dated = !["races", "best", "test", "power", "efficiency", "similar"].includes(k),
+      bySport = ["sessions", "laps", "insights", "intervals", "conditions"].includes(k);
     const from = add(db.today, 1 - range),
-      earliest = add(db.today, -83),
+      earliest = add(db.today, 1 - depth()),
       to = db.today;
     const scoped = view === 1 && k === "sessions";
     const dateField = (label, id, date) =>
       `<label>${label}<input type="date" min="${earliest}" max="${to}" id="${id}" value="${date}"></label>`;
     $("#exportBody").innerHTML =
-      `${dated ? `<div class="fields">${dateField("From", "from", scoped && chosenDay ? chosenDay[0] : from)}${dateField("Through", "until", scoped && chosenDay ? chosenDay.at(-1) : to)}${bySport ? `<label>Sport<select id="xSport"><option value="">All sports</option>${sports.map((s) => `<option ${scoped && filter === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>` : ""}</div>${bySport ? `<div class="fields"><label>Session name<input id="xSearch" type="search" value="${esc(scoped ? query : "")}" placeholder="All names"></label></div>` : ""}` : `<p>Uses your current ${range}-day model and settings.</p>`}
+      `${dated ? `<div class="fields">${dateField("From", "from", scoped && chosenDay ? chosenDay[0] : from)}${dateField("Through", "until", scoped && chosenDay ? chosenDay.at(-1) : to)}${bySport ? `<label>Sport<select id="xSport"><option value="">All sports</option>${sports.map((s) => `<option ${scoped && filter === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>` : ""}</div>${bySport ? `<div class="fields"><label>Session name<input id="xSearch" type="search" value="${esc(scoped ? query : "")}" placeholder="All names"></label></div>` : ""}` : `<p>${k === "similar" ? "Closest earlier matches across loaded history." : "Uses your current " + range + "-day model and settings."}</p>`}
   ${records.length ? `<div class="between"><h3>Columns</h3><div class="row"><button id="allCols" class="link">All</button><button id="noCols" class="link">None</button></div></div><div class="fieldList">${fields.map((f) => `<label class="check"><input type="checkbox" class="xcol" value="${f}" ${one && k === "health" && !["date", healthHeaders[one]].includes(f) ? "" : "checked"}>${f.replaceAll("_", " ")}</label>`).join("")}</div>` : '<p class="note">' + (k === "laps" ? "Load laps from a session first." : k === "test" ? "Analyse a qualifying run in Metrics first." : "No records available for this dataset.") + "</p>"}
-  <p class="note">For sensor data, open a session and select Read sensor data. Exports can contain private training details.</p>
+  <p class="note">For drift, intervals and power, scan sessions in Insights. For sensor samples, open a session and select Read sensor data. Exports can contain private training details.</p>
   <button class="btn primary fill" id="downloadCSV"></button>`;
     const button = $("#downloadCSV");
     function update() {
@@ -255,7 +256,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   switch (b.id) {
     case "exportDay":
-      saveCSV(currentDay, [dailyRow(loadSeries(84).find((d) => d.date === currentDay))]);
+      saveCSV(currentDay, [dailyRow(loadSeries(depth()).find((d) => d.date === currentDay))]);
       break;
     case "exportAct":
       saveCSV("session", [sessionRow(active)]);
@@ -269,17 +270,15 @@ document.addEventListener("click", (e) => {
     case "rawCSV":
       saveCSV(
         "samples",
-        streams
-          .get(active.id)
-          .points.map((p) => ({
-            date: active.date,
-            elapsed_s: p[0],
-            distance_m: p[1] >= 0 ? p[1] : null,
-            heart_rate_bpm: p[2] > 0 ? p[2] : null,
-            power_w: p[3] >= 0 ? p[3] : null,
-            fit_cadence: p[4] >= 0 ? p[4] : null,
-            speed_m_s: p[5] >= 0 ? p[5] : null,
-          })),
+        streams.get(active.id).points.map((p) => ({
+          date: active.date,
+          elapsed_s: p[0],
+          distance_m: p[1] >= 0 ? p[1] : null,
+          heart_rate_bpm: p[2] > 0 ? p[2] : null,
+          power_w: p[3] >= 0 ? p[3] : null,
+          fit_cadence: p[4] >= 0 ? p[4] : null,
+          speed_m_s: p[5] >= 0 ? p[5] : null,
+        })),
       );
       break;
   }

@@ -26,7 +26,7 @@ import (
 //go:embed index.html
 var page []byte
 
-//go:embed lab.js explore.js exports.js lab.css
+//go:embed lab.js explore.js exports.js lab.css performance.js history.js insights.js
 var assets embed.FS
 
 const api = "https://personal.connectapi.garmin.com"
@@ -149,6 +149,9 @@ func activityID(x any) string {
 	return s
 }
 func (s *service) load(today time.Time) (M, error) {
+	return s.window(today, 84, true)
+}
+func (s *service) window(today time.Time, count int, current bool) (M, error) {
 	if e := s.auth(); e != nil {
 		return nil, e
 	}
@@ -157,14 +160,14 @@ func (s *service) load(today time.Time) (M, error) {
 	acts := []M{}
 	warnings := []string{}
 	ids := map[string]bool{}
-	for i := 0; i < 84; i++ {
+	for i := 0; i < count; i++ {
 		days[date(i)] = M{"date": date(i)}
 	}
 	params := func(a, b int) string { return "?startDate=" + date(a) + "&endDate=" + date(b) }
 	for start := 0; start < 2000; {
-		rows, e := s.list("/activitylist-service/activities/search/activities" + params(83, 0) + "&limit=100&start=" + strconv.Itoa(start))
+		rows, e := s.list("/activitylist-service/activities/search/activities" + params(count-1, 0) + "&limit=100&start=" + strconv.Itoa(start))
 		if e != nil {
-			if start == 0 {
+			if start == 0 || !current {
 				return nil, e
 			}
 			warnings = append(warnings, "Earlier activities unavailable. "+e.Error())
@@ -199,16 +202,19 @@ func (s *service) load(today time.Time) (M, error) {
 	}
 	s.ids = ids
 	for _, kind := range []string{"HRV", "Sleep", "Daily stats"} {
-		for i := 0; i < 84; i += 28 {
-			path := "/hrv-service/hrv/daily/" + date(i+27) + "/" + date(i)
+		for i := 0; i < count; i += 28 {
+			path := "/hrv-service/hrv/daily/" + date(min(i+27, count-1)) + "/" + date(i)
 			if kind == "Sleep" {
-				path = "/sleep-service/sleep/dailySleepSummariesByDate" + params(i+27, i)
+				path = "/sleep-service/sleep/dailySleepSummariesByDate" + params(min(i+27, count-1), i)
 			}
 			if kind == "Daily stats" {
-				path = "/usersummary-service/v2/dailysummaries" + params(i+27, i)
+				path = "/usersummary-service/v2/dailysummaries" + params(min(i+27, count-1), i)
 			}
 			rows, e := s.list(path)
 			if e != nil {
+				if !current && (strings.Contains(e.Error(), "slow down") || strings.Contains(e.Error(), "declined access")) {
+					return nil, e
+				}
 				warnings = append(warnings, kind+" incomplete. "+e.Error())
 				break
 			}
@@ -233,9 +239,11 @@ func (s *service) load(today time.Time) (M, error) {
 		}
 	}
 	profiles := []M{}
-	if zones, err := s.list("/biometric-service/heartRateZones/v2?generateDefaults=false"); err == nil {
-		for _, z := range zones {
-			profiles = append(profiles, M{"sport": z["sport"], "max": z["maxHeartRateUsed"], "rest": z["restingHeartRateUsed"], "lt": z["lactateThresholdHeartRateUsed"]})
+	if current {
+		if zones, err := s.list("/biometric-service/heartRateZones/v2?generateDefaults=false"); err == nil {
+			for _, z := range zones {
+				profiles = append(profiles, M{"sport": z["sport"], "max": z["maxHeartRateUsed"], "rest": z["restingHeartRateUsed"], "lt": z["lactateThresholdHeartRateUsed"]})
+			}
 		}
 	}
 	return M{"profiles": profiles, "days": days, "activities": acts, "today": date(0), "warnings": warnings}, nil
@@ -313,7 +321,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" || r.Method == "HEAD" {
 		switch r.URL.Path {
-		case "/lab.js", "/explore.js", "/exports.js", "/lab.css":
+		case "/lab.js", "/explore.js", "/exports.js", "/lab.css", "/performance.js", "/history.js", "/insights.js":
 			body, err := assets.ReadFile(r.URL.Path[1:])
 			if err != nil {
 				http.NotFound(w, r)
@@ -343,7 +351,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var p struct {
 		Op, Password, ID, Proof string
-		Remember                bool
+		Remember, Consent       bool
+		Through                 string
+		Count                   int
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&p) != nil {
 		fail(400, "Invalid request.")
@@ -389,8 +399,18 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.Lock()
 	defer s.Unlock()
 	switch p.Op {
-	case "sync":
-		data, err := s.load(time.Now().In(a.zone))
+	case "sync", "history":
+		end := time.Now().In(a.zone)
+		count := 84
+		if p.Op == "history" {
+			through, e := time.ParseInLocation("2006-01-02", p.Through, a.zone)
+			if e != nil || through.After(end) || through.Year() < 2000 || p.Count < 1 || p.Count > 84 {
+				fail(400, "Invalid history range.")
+				return
+			}
+			end, count = through, p.Count
+		}
+		data, err := s.window(end, count, p.Op == "sync")
 		if err != nil {
 			fail(502, err.Error())
 			return
@@ -398,8 +418,16 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		for _, act := range data["activities"].([]M) {
 			act["proof"] = a.sign("lap", act["id"].(string))
 		}
+		if p.Op == "sync" {
+			data["cacheKey"] = a.sign("browser-cache", "history-v3")
+		}
 		send(200, data)
-	case "laps", "stream":
+	case "laps", "stream", "terrain", "weather":
+		external := p.Op == "terrain" || p.Op == "weather"
+		if external && !p.Consent {
+			fail(400, "Confirm the location lookup first.")
+			return
+		}
 		if activityID(p.ID) == "" || !hmac.Equal([]byte(p.Proof), []byte(a.sign("lap", p.ID))) {
 			fail(403, "Refresh your activities first.")
 			return
@@ -411,6 +439,17 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b, err := s.call("/download-service/files/activity/" + p.ID)
 		if err != nil {
 			fail(502, err.Error())
+			return
+		}
+		if external {
+			var route []fix
+			decodeRoute(b, nil, &route)
+			result, e := contextLookup(r.Context(), s.client, p.Op, route)
+			if e != nil {
+				fail(422, e.Error())
+				return
+			}
+			send(200, result)
 			return
 		}
 		if p.Op == "stream" {

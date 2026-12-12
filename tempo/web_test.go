@@ -49,6 +49,9 @@ func TestDashboardAccess(t *testing.T) {
 	request(`{"op":"laps"}`, nil, "same-origin", 401)
 	request(`{"op":"stream"}`, nil, "same-origin", 401)
 	request(`{"op":"login","password":"incorrect"}`, nil, "same-origin", 401)
+	for _, op := range []string{"history", "weather", "terrain"} {
+		request(fmt.Sprintf(`{"op":"%s"}`, op), nil, "same-origin", 401)
+	}
 	login := request(`{"op":"login","password":"test-only-credential","remember":true}`, nil, "same-origin", 200)
 	cookie := login.Result().Cookies()[0]
 	if !cookie.Secure || !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.MaxAge != 30*86400 {
@@ -57,6 +60,10 @@ func TestDashboardAccess(t *testing.T) {
 	request(`{"op":"sync"}`, cookie, "cross-site", 403)
 	request(`{"op":"laps","id":"12987654321","proof":"invalid"}`, cookie, "same-origin", 403)
 	request(`{"op":"stream","id":"12987654321","proof":"invalid"}`, cookie, "same-origin", 403)
+	request(`{"op":"history","count":85,"through":"2024-02-29"}`, cookie, "same-origin", 400)
+	request(`{"op":"history","count":29,"through":"2024-02-29"}`, cookie, "same-origin", 200)
+	request(`{"op":"weather"}`, cookie, "same-origin", 400)
+	request(`{"op":"terrain","consent":true,"id":"1","proof":"invalid"}`, cookie, "same-origin", 403)
 	data := request(`{"op":"sync"}`, cookie, "same-origin", 200)
 	var v struct{ Activities []struct{ ID, Proof string } }
 	if json.Unmarshal(data.Body.Bytes(), &v) != nil || len(v.Activities) != 1 || v.Activities[0].Proof != a.sign("lap", "12987654321") {
